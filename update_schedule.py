@@ -33,7 +33,38 @@ def parse(t):
             if late: out.append(dict(date=cur, sym=sy, type="late", time=late[1].zfill(5)))
     return out, warns
 
+FF = ("https://nfs.faireconomy.media/ff_calendar_thisweek.json",
+      "https://nfs.faireconomy.media/ff_calendar_nextweek.json")
+
+def fetch_news():
+    out = []
+    for i, u in enumerate(FF):
+        try:
+            d = json.loads(get(u))
+            if not isinstance(d, list): raise ValueError("unexpected format")
+        except Exception:
+            if i == 0: raise
+            continue
+        if i == 0 and not d: raise ValueError("empty calendar")
+        for x in d:
+            if x.get("impact") in ("High", "Holiday") and x.get("country") in ("USD", "EUR"):
+                out.append(dict(t=x["date"], impact=x["impact"], cur=x["country"], title=x.get("title", ""),
+                                forecast=x.get("forecast", ""), previous=x.get("previous", "")))
+    out.sort(key=lambda o: (o["t"], o["cur"], o["title"]))
+    return out
+
 def main():
+    try:
+        old = json.load(open("schedule.json", encoding="utf-8"))
+    except Exception:
+        old = {}
+    now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        news, news_updated, news_error = fetch_news(), now, ""
+    except Exception as e:
+        news, news_updated = old.get("news", []), old.get("news_updated")
+        news_error = ("Не удалось прочитать Forex Factory: " + str(e))[:120]
+        print(news_error)
     main_html = get("https://ftmo.com/en/trading-updates/")
     if "Trading Update" not in main_html: sys.exit("unexpected page")
     links = []
@@ -54,7 +85,7 @@ def main():
     res = [o for o in merged.values() if o["date"] >= keep.isoformat()]
     res.sort(key=lambda o: (o["date"], o["sym"]))
     warns = [w for w in warns if not w["date"] or w["date"] >= keep.isoformat()]
-    json.dump({"latest_update": latest, "warnings": warns, "updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "overrides": res},
+    json.dump({"news": news, "news_updated": news_updated, "news_error": news_error, "latest_update": latest, "warnings": warns, "updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "overrides": res},
               open("schedule.json", "w"), ensure_ascii=False, indent=1)
     print(len(res), "changes")
 

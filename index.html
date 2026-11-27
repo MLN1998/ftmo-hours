@@ -6,9 +6,9 @@
 <title>FTMO: часы торгов сегодня</title>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f3f5f4;--card:#fff;--ink:#14201b;--mute:#5d6b65;--line:#d9dfdc;--ok:#1d7a4d;--warn:#b26a00;--bad:#b3261e;--okbg:#e3f3ea;--warnbg:#fdf0d9;--badbg:#fbe4e2;--accent:#0f4c5c;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}
+--bg:#f3f5f4;--card:#fff;--ink:#14201b;--mute:#5d6b65;--line:#d9dfdc;--ok:#1d7a4d;--warn:#b26a00;--bad:#b3261e;--al:#5b2a99;--albg:#ece0fb;--okbg:#e3f3ea;--warnbg:#fdf0d9;--badbg:#fbe4e2;--accent:#0f4c5c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--al:#d6b8ff;--albg:#33214f;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--al:#d6b8ff;--albg:#33214f;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
@@ -39,6 +39,17 @@ details{background:var(--card);border:1px solid var(--line);border-radius:10px;p
 summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 a{color:var(--accent)}
+.nh{font:600 18px Georgia,serif;margin:6px 0 8px}
+.ev{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.ev .tm{font-weight:600;min-width:46px}
+.ev .cur{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--badbg);color:var(--bad);white-space:nowrap}
+.ev.up .tm,.ev.up .ti{color:var(--bad)}
+.ev.alert{background:var(--albg);border-radius:8px;padding:10px;margin:2px -10px}
+.ev.alert .tm,.ev.alert .ti{color:var(--al);font-weight:700}
+.ev.done{opacity:.45}
+.ev.done .ti{text-decoration:line-through}
+.banner.alert{background:var(--albg);color:var(--al);font-weight:600}
 .rule{font-size:14px;color:var(--mute);margin:14px 0 0}
 </style>
 </head>
@@ -50,6 +61,7 @@ a{color:var(--accent)}
 <div class="mute" id="sync"></div>
 <div id="banners"></div>
 <div id="cards"></div>
+<div id="news"></div>
 
 <details id="addbox">
 <summary>Добавить изменение из новости FTMO</summary>
@@ -94,7 +106,36 @@ function tm(s){if(!s)return null;var a=s.split(":");return ((+a[0]*60+ +a[1])-60
 function fmt(m){return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
 function dur(m){return Math.floor(m/60)+" ч "+m%60+" мин"}
 function addDays(d,n){var x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-var AUTO=[],WARN=[],LATEST=null;
+var AUTO=[],WARN=[],LATEST=null,NEWS=null,NEWSUP=null,NEWSERR="";
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function wDate(d){return d.toLocaleDateString("sv-SE",{timeZone:TZ})}
+function wTime(d){return d.toLocaleTimeString("ru-RU",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}
+function mmss(ms){var m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return ("0"+m).slice(-2)+":"+("0"+s).slice(-2)}
+function evRow(e,n,showDay){
+ var d=new Date(e.t),diff=d.getTime()-Date.now(),cls="ev",st="";
+ var dd=showDay?d.toLocaleDateString("ru-RU",{timeZone:TZ,weekday:"short",day:"numeric",month:"numeric"}):"";
+ if(e.impact==="Holiday"){
+  return '<div class="ev"><span class="tm">'+(dd||"весь день")+'</span><span class="cur" style="background:var(--warnbg);color:var(--warn)">'+e.cur+'</span><span>'+(/Bank Holiday/i.test(e.title)?esc(e.title):"Bank Holiday"+(e.title?": "+esc(e.title):""))+'<div class="mute">банковский выходной'+(showDay?"":", весь день")+'</div></span></div>'}
+ if(showDay)cls+=" up";
+ else if(diff>600000){cls+=" up";st="через "+dur(Math.ceil(diff/60000))}
+ else if(diff>=-360000){cls+=" alert";st=diff>0?"НОВОСТЬ ЧЕРЕЗ "+mmss(diff)+": закройте позицию":"ВЫШЛА "+mmss(-diff)+" назад"}
+ else{cls+=" done";st="закончено"}
+ var fp=(e.forecast?"прогноз "+esc(e.forecast):"")+(e.previous?(e.forecast?", ":"")+"пред. "+esc(e.previous):"");
+ return '<div class="'+cls+'"><span class="tm">'+(dd?dd+" ":"")+wTime(d)+'</span><span class="cur">'+e.cur+'</span><span><span class="ti">'+esc(e.title)+'</span>'+(st?' <span class="mute st">('+st+')</span>':'')+(fp?'<div class="mute">'+fp+'</div>':'')+'</span></div>';
+}
+function renderNews(n){
+ var el=document.getElementById("news");if(!el)return;
+ if(NEWS===null){el.innerHTML="";return}
+ var h='<div class="card"><div class="nh">Красные новости и Bank Holiday сегодня (USD и EUR)</div>';
+ var stale=NEWSUP?(Date.now()-new Date(NEWSUP).getTime())/36e5>30:true;
+ if(NEWSERR||stale)h+='<div class="banner bad">'+esc(NEWSERR||"Данные о новостях устарели")+'. Проверьте календарь вручную.</div>';
+ var today=NEWS.filter(function(e){return wDate(new Date(e.t))===n.date}).sort(function(a,b){return (b.impact==="Holiday")-(a.impact==="Holiday")});
+ var next=NEWS.filter(function(e){return wDate(new Date(e.t))>n.date}).slice(0,6);
+ h+=today.length?today.map(function(e){return evRow(e,n,false)}).join(""):'<div class="mute">Сегодня красных новостей и Bank Holiday по USD и EUR нет.</div>';
+ if(next.length)h+='<div class="nh" style="margin-top:14px">Ближайшие красные новости и Bank Holiday</div>'+next.map(function(e){return evRow(e,n,true)}).join("");
+ h+='<div class="mute" style="margin-top:10px">Источник: Forex Factory (красная папка и Bank Holiday). Время по Варшаве.'+(NEWSUP?" Обновлено: "+new Date(NEWSUP).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+".":"")+' Перед сделкой возле новости сверяйтесь с календарём на ftmo.com.</div></div>';
+ el.innerHTML=h;
+}
 function ovFor(sym,date){return AUTO.concat(mem.ov).filter(function(o){return o.sym===sym&&o.date===date})[0]}
 
 function render(){
@@ -103,7 +144,9 @@ function render(){
  document.getElementById("date").textContent=new Date(n.date+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
  var b="";
  WARN.forEach(function(w){b+='<div class="banner bad">Новость FTMO упоминает ваш инструмент, но бот не смог прочитать время: '+(w.date?w.date+" ":"")+w.text.replace(/[<>&]/g,"")+'. Проверьте Trading Update вручную.</div>'});
- var soon=HOL.filter(function(h){return h[0]>=n.date&&h[0]<=addDays(n.date,3)});
+ if(NEWS)NEWS.forEach(function(e){if(e.impact==="Holiday"&&wDate(new Date(e.t))===n.date)b+='<div class="banner warn">Сегодня Bank Holiday: '+esc(e.title)+' ('+e.cur+'). Проверьте часы закрытия: рынок может закрыться раньше.</div>'});
+ if(NEWS)NEWS.forEach(function(e){if(e.impact!=="High")return;var df=new Date(e.t).getTime()-Date.now();if(df<=600000&&df>=-360000)b+='<div class="banner alert">'+(df>0?"Красная новость "+e.cur+" через "+mmss(df)+": ":"Красная новость "+e.cur+" вышла "+mmss(-df)+" назад: ")+esc(e.title)+'</div>'});
+ var soon=HOL.filter(function(h){return h[0]>n.date&&h[0]<=addDays(n.date,3)});
  soon.forEach(function(h){b+='<div class="banner warn">Рядом праздник: '+h[1]+' ('+h[0].split("-").reverse().join(".")+'). Проверьте Trading Update FTMO: часы могут быть сокращены.</div>'});
  if(n.wd==="Fri")b+='<div class="banner warn">Пятница. Закройте позиции до закрытия на выходные.</div>';
  var cards="";
@@ -129,6 +172,7 @@ function render(){
  });
  document.getElementById("banners").innerHTML=b;
  document.getElementById("cards").innerHTML=cards;
+ renderNews(n);
 }
 function renderHours(){
  var h="";SYMS.forEach(function(s){var v=mem.hours[s]||{};
@@ -153,7 +197,7 @@ document.getElementById("f-add").addEventListener("click",function(){
 });
 renderList();render();setInterval(render,1000);
 fetch("schedule.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
- AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;var age=(Date.now()-new Date(d.updated).getTime())/36e5;
+ AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;NEWS=d.news||[];NEWSUP=d.news_updated;NEWSERR=d.news_error||"";var age=(Date.now()-new Date(d.updated).getTime())/36e5;
  var el=document.getElementById("sync");
  el.textContent=(LATEST?"Последняя новость FTMO: "+LATEST+". ":"")+"Бот проверил сайт: "+new Date(d.updated).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
  if(age>30){el.textContent+=". Данные устарели, проверьте Trading Updates вручную.";el.style.color="var(--bad)"}
