@@ -70,9 +70,8 @@ a{color:var(--accent)}
 <p>XAUUSD: Пн-Пт 00:05-22:50 (Варшава)<br>GER40: Пн-Чт 00:05-22:50, Пт 00:05-21:50 (Варшава)<br>Ежедневный перерыв около 1 ч 15 мин, это короче 2 часов. Вс и Сб закрыто.</p>
 </details>
 
-<p class="mute">Расписание сверено с FTMO Trading Update от 26 ноября 2026. На ближайшую неделю новых праздников у FTMO нет. Следующий выйдет в четверг.</p>
 <p><a href="https://ftmo.com/en/blog/category/trading-updates/" target="_blank" rel="noopener">Официальные Trading Updates FTMO</a></p>
-<p class="rule">Funded Standard: позиции нужно закрыть до рыночного перерыва дольше 2 часов, в том числе перед выходными и до раннего закрытия в праздник. Эта страница только напоминание: данные вносите вы, она сама не подключена к FTMO. Источник правды: платформа и Trading Updates.</p>
+<p class="rule">Funded Standard: позиции нужно закрыть до рыночного перерыва дольше 2 часов, в том числе перед выходными и до раннего закрытия в праздник. Бот читает Trading Updates FTMO каждые 2 часа. Источник правды: спецификация символа в MT5 и сами Trading Updates.</p>
 </main>
 <script>
 var SYMS=["XAUUSD","GER40"];
@@ -85,8 +84,6 @@ var HOL=[
 ];
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var mem={hours:store.get("ftmo_hours",{}),ov:store.get("ftmo_ov",[])};
-var SEED=[{date:"2026-11-26",sym:"XAUUSD",type:"early",time:"21:30"},{date:"2026-11-26",sym:"GER40",type:"early",time:"23:00"},{date:"2026-11-27",sym:"XAUUSD",type:"early",time:"21:45"}];
-SEED.forEach(function(s){mem.ov=mem.ov.filter(function(o){return !(o.date===s.date&&o.sym===s.sym)});mem.ov.push(s)});store.set("ftmo_ov",mem.ov);
 
 function now(){
  var p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,weekday:"short"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
@@ -97,7 +94,7 @@ function tm(s){if(!s)return null;var a=s.split(":");return ((+a[0]*60+ +a[1])-60
 function fmt(m){return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
 function dur(m){return Math.floor(m/60)+" ч "+m%60+" мин"}
 function addDays(d,n){var x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-var AUTO=[];
+var AUTO=[],WARN=[],LATEST=null;
 function ovFor(sym,date){return AUTO.concat(mem.ov).filter(function(o){return o.sym===sym&&o.date===date})[0]}
 
 function render(){
@@ -105,6 +102,7 @@ function render(){
  document.getElementById("clock").textContent=n.txt;
  document.getElementById("date").textContent=new Date(n.date+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
  var b="";
+ WARN.forEach(function(w){b+='<div class="banner bad">Новость FTMO упоминает ваш инструмент, но бот не смог прочитать время: '+(w.date?w.date+" ":"")+w.text.replace(/[<>&]/g,"")+'. Проверьте Trading Update вручную.</div>'});
  var soon=HOL.filter(function(h){return h[0]>=n.date&&h[0]<=addDays(n.date,3)});
  soon.forEach(function(h){b+='<div class="banner warn">Рядом праздник: '+h[1]+' ('+h[0].split("-").reverse().join(".")+'). Проверьте Trading Update FTMO: часы могут быть сокращены.</div>'});
  if(n.wd==="Fri")b+='<div class="banner warn">Пятница. Закройте позиции до закрытия на выходные.</div>';
@@ -113,7 +111,7 @@ function render(){
  var tod=HOL.filter(function(h){return h[0]===n.date})[0];if(tod)b+='<div class="banner bad">Сегодня праздник: '+tod[1]+'. Часы могут быть сокращены.</div>';
  SYMS.forEach(function(sym){
   var hr=(SCH[sym]||{})[n.wd]||null;var open=hr?tm(hr[0]):null,close=hr?tm(hr[1]):null;
-  var o=ovFor(sym,n.date);var eclose=close,eopen=open,note="";
+  var o=ovFor(sym,n.date);var src=o?(AUTO.indexOf(o)>-1?"Источник: новость FTMO":"Источник: внесено вручную"):"Источник: обычные часы (из спецификации MT5)";var eclose=close,eopen=open,note="";
   if(o){
    if(o.type==="closed"){eclose=null;eopen=null;note="Сегодня закрыт весь день (по вашей записи)."}
    if(o.type==="early"){eclose=tm(o.time);note="Раннее закрытие сегодня: "+fmt(eclose)+" по Варшаве"}
@@ -127,7 +125,7 @@ function render(){
    else{var left=eclose-n.min;cls=left<=120?"warn":"ok";label="Открыт";big="Закрытие в "+fmt(eclose)+", через "+dur(left);sub=note||(left<=120?"Меньше 2 часов до закрытия: подумайте, нужна ли позиция.":"")}
   }else if(eclose!==null){big="Закрытие в "+fmt(eclose);sub=note;cls="ok";label="По вашей записи"}
   
-  cards+='<div class="card"><div class="row"><span class="sym">'+sym+'</span><span class="st '+cls+'">'+label+'</span></div><div class="big">'+big+'</div><div class="mute">'+sub+'</div></div>';
+  cards+='<div class="card"><div class="row"><span class="sym">'+sym+'</span><span class="st '+cls+'">'+label+'</span></div><div class="big">'+big+'</div><div class="mute">'+sub+'</div><div class="mute">'+src+'</div></div>';
  });
  document.getElementById("banners").innerHTML=b;
  document.getElementById("cards").innerHTML=cards;
@@ -155,9 +153,9 @@ document.getElementById("f-add").addEventListener("click",function(){
 });
 renderList();render();setInterval(render,1000);
 fetch("schedule.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
- AUTO=d.overrides||[];var age=(Date.now()-new Date(d.updated).getTime())/36e5;
+ AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;var age=(Date.now()-new Date(d.updated).getTime())/36e5;
  var el=document.getElementById("sync");
- el.textContent="Данные FTMO обновлены: "+new Date(d.updated).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+ el.textContent=(LATEST?"Последняя новость FTMO: "+LATEST+". ":"")+"Бот проверил сайт: "+new Date(d.updated).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
  if(age>30){el.textContent+=". Данные устарели, проверьте Trading Updates вручную.";el.style.color="var(--bad)"}
  render();
 }).catch(function(){var el=document.getElementById("sync");el.textContent="Автообновление не работает: проверьте Trading Updates FTMO вручную.";el.style.color="var(--bad)"});
