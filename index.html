@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FTMO: часы торгов сегодня</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f5f4;--card:#fff;--ink:#14201b;--mute:#5d6b65;--line:#d9dfdc;--ok:#1d7a4d;--warn:#b26a00;--bad:#b3261e;--okbg:#e3f3ea;--warnbg:#fdf0d9;--badbg:#fbe4e2;--accent:#0f4c5c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.clock{font:600 44px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.5px}
+.date{color:var(--mute);margin:2px 0 14px}
+.banner{border-radius:10px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.banner.warn{background:var(--warnbg);color:var(--warn)}
+.banner.bad{background:var(--badbg);color:var(--bad)}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sym{font:600 22px Georgia,serif}
+.st{font-weight:600;padding:3px 10px;border-radius:99px;font-size:14px}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.bad{background:var(--badbg);color:var(--bad)}.st.warn{background:var(--warnbg);color:var(--warn)}
+.big{font-size:18px;margin:8px 0 2px}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+input[type=time],input[type=date]{width:100%}
+select{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{background:var(--accent);color:var(--bg);border:0;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);min-height:36px;padding:4px 10px;font-weight:400}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+a{color:var(--accent)}
+.rule{font-size:14px;color:var(--mute);margin:14px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Варшава, время сейчас</h1>
+<div class="clock" id="clock">--:--:--</div>
+<div class="date" id="date"></div>
+<div class="mute" id="sync"></div>
+<div id="banners"></div>
+<div id="cards"></div>
+
+<details id="addbox">
+<summary>Добавить изменение из новости FTMO</summary>
+<p class="mute">Откройте последний Trading Update на сайте FTMO (выходит по четвергам) и внесите сюда даты и время для ваших инструментов.</p>
+<div class="two">
+<div><label for="f-date">Дата</label><input type="date" id="f-date"></div>
+<div><label for="f-sym">Инструмент</label><select id="f-sym"><option>XAUUSD</option><option>GER40</option></select></div>
+<div><label for="f-type">Что меняется</label><select id="f-type"><option value="early">Раннее закрытие</option><option value="closed">Закрыт весь день</option><option value="late">Позднее открытие</option></select></div>
+<div><label for="f-time">Время из новости FTMO (платформа)</label><input type="time" id="f-time"></div>
+</div>
+<p><button id="f-add">Сохранить изменение</button></p>
+<div id="list"></div>
+</details>
+
+<details>
+<summary>Обычные часы моих инструментов</summary>
+<p class="mute">Вводится по времени платформы MT5 (как в «Спецификации»). Страница сама покажет всё по Варшаве (на 1 час раньше).</p>
+<p>XAUUSD: Пн-Пт 00:05-22:50 (Варшава)<br>GER40: Пн-Чт 00:05-22:50, Пт 00:05-21:50 (Варшава)<br>Ежедневный перерыв около 1 ч 15 мин, это короче 2 часов. Вс и Сб закрыто.</p>
+</details>
+
+<p class="mute">Расписание сверено с FTMO Trading Update от 26 ноября 2026. На ближайшую неделю новых праздников у FTMO нет. Следующий выйдет в четверг.</p>
+<p><a href="https://ftmo.com/en/blog/category/trading-updates/" target="_blank" rel="noopener">Официальные Trading Updates FTMO</a></p>
+<p class="rule">Funded Standard: позиции нужно закрыть до рыночного перерыва дольше 2 часов, в том числе перед выходными и до раннего закрытия в праздник. Эта страница только напоминание: данные вносите вы, она сама не подключена к FTMO. Источник правды: платформа и Trading Updates.</p>
+</main>
+<script>
+var SYMS=["XAUUSD","GER40"];
+var TZ="Europe/Warsaw";
+var WK=["Mon","Tue","Wed","Thu","Fri"];var SCH={XAUUSD:{},GER40:{}};
+WK.forEach(function(d){SCH.XAUUSD[d]=["01:05","23:50"];SCH.GER40[d]=["01:05",d==="Fri"?"22:50":"23:50"]});
+var HOL=[
+["2026-11-27","День после Дня благодарения (США)"],["2026-12-24","Сочельник"],["2026-12-25","Рождество"],["2026-12-31","Канун Нового года"],["2027-01-01","Новый год"],
+["2027-01-18","День М. Л. Кинга (США)"],["2027-02-15","День президентов (США)"],["2027-03-26","Страстная пятница"],["2027-03-29","Пасхальный понедельник"]
+];
+var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+var mem={hours:store.get("ftmo_hours",{}),ov:store.get("ftmo_ov",[])};
+var SEED=[{date:"2026-11-26",sym:"XAUUSD",type:"early",time:"21:30"},{date:"2026-11-26",sym:"GER40",type:"early",time:"23:00"},{date:"2026-11-27",sym:"XAUUSD",type:"early",time:"21:45"}];
+SEED.forEach(function(s){mem.ov=mem.ov.filter(function(o){return !(o.date===s.date&&o.sym===s.sym)});mem.ov.push(s)});store.set("ftmo_ov",mem.ov);
+
+function now(){
+ var p={};new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,weekday:"short"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
+ var h=+p.hour%24;
+ return {date:p.year+"-"+p.month+"-"+p.day,h:h,m:+p.minute,s:+p.second,min:h*60+ +p.minute,wd:p.weekday.slice(0,3),txt:("0"+h).slice(-2)+":"+p.minute+":"+p.second};
+}
+function tm(s){if(!s)return null;var a=s.split(":");return ((+a[0]*60+ +a[1])-60+1440)%1440}
+function fmt(m){return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
+function dur(m){return Math.floor(m/60)+" ч "+m%60+" мин"}
+function addDays(d,n){var x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+var AUTO=[];
+function ovFor(sym,date){return AUTO.concat(mem.ov).filter(function(o){return o.sym===sym&&o.date===date})[0]}
+
+function render(){
+ var n=now();
+ document.getElementById("clock").textContent=n.txt;
+ document.getElementById("date").textContent=new Date(n.date+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+ var b="";
+ var soon=HOL.filter(function(h){return h[0]>=n.date&&h[0]<=addDays(n.date,3)});
+ soon.forEach(function(h){b+='<div class="banner warn">Рядом праздник: '+h[1]+' ('+h[0].split("-").reverse().join(".")+'). Проверьте Trading Update FTMO: часы могут быть сокращены.</div>'});
+ if(n.wd==="Fri")b+='<div class="banner warn">Пятница. Закройте позиции до закрытия на выходные.</div>';
+ var cards="";
+ SYMS.forEach(function(sym){var oo=ovFor(sym,n.date);if(oo&&oo.type==="early")b+='<div class="banner bad">Сегодня '+sym+' закрывается раньше: в '+fmt(tm(oo.time))+' по Варшаве.</div>';if(oo&&oo.type==="closed")b+='<div class="banner bad">Сегодня '+sym+' закрыт весь день.</div>'});
+ var tod=HOL.filter(function(h){return h[0]===n.date})[0];if(tod)b+='<div class="banner bad">Сегодня праздник: '+tod[1]+'. Часы могут быть сокращены.</div>';
+ SYMS.forEach(function(sym){
+  var hr=(SCH[sym]||{})[n.wd]||null;var open=hr?tm(hr[0]):null,close=hr?tm(hr[1]):null;
+  var o=ovFor(sym,n.date);var eclose=close,eopen=open,note="";
+  if(o){
+   if(o.type==="closed"){eclose=null;eopen=null;note="Сегодня закрыт весь день (по вашей записи)."}
+   if(o.type==="early"){eclose=tm(o.time);note="Раннее закрытие сегодня: "+fmt(eclose)+" по Варшаве"}
+   if(o.type==="late"){eopen=tm(o.time);note="Позднее открытие сегодня: "+fmt(eopen)+" по Варшаве"}
+  }
+  var cls=hr?"warn":"bad",label=hr?"Нет данных":"Закрыт",big=hr?"Нет данных":"Выходной: рынок закрыт",sub="";
+  if(o&&o.type==="closed"){cls="bad";label="Закрыт";big="Торгов сегодня нет";sub=note}
+  else if(eclose!==null&&eopen!==null){
+   if(n.min<eopen){cls="bad";label="Закрыт";big="Откроется в "+fmt(eopen);sub=note}
+   else if(n.min>=eclose){cls="bad";label="Закрыт";big="Закрылся в "+fmt(eclose);sub=note}
+   else{var left=eclose-n.min;cls=left<=120?"warn":"ok";label="Открыт";big="Закрытие в "+fmt(eclose)+", через "+dur(left);sub=note||(left<=120?"Меньше 2 часов до закрытия: подумайте, нужна ли позиция.":"")}
+  }else if(eclose!==null){big="Закрытие в "+fmt(eclose);sub=note;cls="ok";label="По вашей записи"}
+  
+  cards+='<div class="card"><div class="row"><span class="sym">'+sym+'</span><span class="st '+cls+'">'+label+'</span></div><div class="big">'+big+'</div><div class="mute">'+sub+'</div></div>';
+ });
+ document.getElementById("banners").innerHTML=b;
+ document.getElementById("cards").innerHTML=cards;
+}
+function renderHours(){
+ var h="";SYMS.forEach(function(s){var v=mem.hours[s]||{};
+  h+='<div class="two"><div><label>'+s+': открытие (платформа)</label><input type="time" data-s="'+s+'" data-k="open" value="'+(v.open||"")+'"></div><div><label>'+s+': закрытие (платформа)</label><input type="time" data-s="'+s+'" data-k="close" value="'+(v.close||"")+'"></div></div>'});
+ var el=document.getElementById("hours");el.innerHTML=h;
+ el.querySelectorAll("input").forEach(function(i){i.addEventListener("change",function(){var s=i.dataset.s;mem.hours[s]=mem.hours[s]||{};mem.hours[s][i.dataset.k]=i.value;store.set("ftmo_hours",mem.hours);render()})});
+}
+function renderList(){
+ var l=mem.ov.slice().sort(function(a,b){return a.date<b.date?-1:1});
+ var t={early:"Раннее закрытие",closed:"Закрыт весь день",late:"Позднее открытие"};
+ var h=l.length?"":'<p class="mute">Пока ничего не добавлено.</p>';
+ l.forEach(function(o,i){h+='<div class="item"><span>'+o.date.split("-").reverse().join(".")+" · "+o.sym+" · "+t[o.type]+(o.time?" "+o.time:"")+'</span><button class="ghost" data-i="'+mem.ov.indexOf(o)+'">Удалить</button></div>'});
+ var el=document.getElementById("list");el.innerHTML=h;
+ el.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){mem.ov.splice(+b.dataset.i,1);store.set("ftmo_ov",mem.ov);renderList();render()})});
+}
+document.getElementById("f-add").addEventListener("click",function(){
+ var d=document.getElementById("f-date").value,s=document.getElementById("f-sym").value,t=document.getElementById("f-type").value,tt=document.getElementById("f-time").value;
+ if(!d||(t!=="closed"&&!tt))return;
+ mem.ov=mem.ov.filter(function(o){return !(o.date===d&&o.sym===s)});
+ mem.ov.push({date:d,sym:s,type:t,time:t==="closed"?"":tt});
+ store.set("ftmo_ov",mem.ov);renderList();render();
+});
+renderList();render();setInterval(render,1000);
+fetch("schedule.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
+ AUTO=d.overrides||[];var age=(Date.now()-new Date(d.updated).getTime())/36e5;
+ var el=document.getElementById("sync");
+ el.textContent="Данные FTMO обновлены: "+new Date(d.updated).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+ if(age>30){el.textContent+=". Данные устарели, проверьте Trading Updates вручную.";el.style.color="var(--bad)"}
+ render();
+}).catch(function(){var el=document.getElementById("sync");el.textContent="Автообновление не работает: проверьте Trading Updates FTMO вручную.";el.style.color="var(--bad)"});
+</script>
+</body>
+</html>
