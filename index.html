@@ -4,53 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FTMO: часы торгов сегодня</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a0b0d">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f3f5f4;--card:#fff;--ink:#14201b;--mute:#5d6b65;--line:#d9dfdc;--ok:#1d7a4d;--warn:#b26a00;--bad:#b3261e;--al:#5b2a99;--albg:#ece0fb;--okbg:#e3f3ea;--warnbg:#fdf0d9;--badbg:#fbe4e2;--accent:#0f4c5c;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--al:#d6b8ff;--albg:#33214f;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--ink:#e8eeeb;--mute:#9aa8a2;--line:#2b3733;--ok:#5fd09a;--warn:#f0b04a;--bad:#ff8a80;--al:#d6b8ff;--albg:#33214f;--okbg:#17352a;--warnbg:#3a2c12;--badbg:#3d1c1a;--accent:#7cc4d4;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 4px}
-.clock{font:600 44px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.5px}
-.date{color:var(--mute);margin:2px 0 14px}
-.banner{border-radius:10px;padding:12px 14px;margin:0 0 12px;font-size:15px}
-.banner.warn{background:var(--warnbg);color:var(--warn)}
-.banner.bad{background:var(--badbg);color:var(--bad)}
+:root{color-scheme:dark;--bg:#0a0b0d;--card:#121317;--card2:#17191d;--ink:#eceef1;--mute:#7d838c;--line:rgba(255,255,255,.07);
+--ok:#5fd8a6;--okbg:rgba(95,216,166,.12);--warn:#f5b16b;--warnbg:rgba(245,177,107,.12);--bad:#f07c7c;--badbg:rgba(240,124,124,.12);
+--al:#ff6b6b;--albg:rgba(229,72,77,.16);--accent:#5fd8a6}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background-image:radial-gradient(1200px 500px at 50% -200px,rgba(95,216,166,.06),transparent 60%)}
+main{max-width:760px;margin:0 auto;padding:28px 18px 40px}
+h1{display:inline-flex;align-items:center;gap:8px;font:500 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+h1::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(95,216,166,.15)}
+.clock{font:600 56px/1.05 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.date{color:#aab0b8;margin:6px 0 4px;font-size:15px}.date::first-letter{text-transform:uppercase}
+#sync{font-size:12.5px;color:#5f646c;margin:0 0 20px}
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:0 0 10px;font-size:14px;line-height:1.45;border:1px solid transparent}
+.banner::before{content:"!";flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 Inter,sans-serif;margin-top:1px}
+.banner.warn{background:var(--warnbg);color:#f7c58e;border-color:rgba(245,177,107,.22)}
+.banner.warn::before{background:var(--warn);color:#0a0b0d}
+.banner.bad{background:var(--badbg);color:#f5a3a3;border-color:rgba(240,124,124,.25)}
+.banner.bad::before{background:var(--bad);color:#0a0b0d}
 .banner.ok{background:var(--okbg);color:var(--ok)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.sym{font:600 22px Georgia,serif}
-.st{font-weight:600;padding:3px 10px;border-radius:99px;font-size:14px}
-.st.ok{background:var(--okbg);color:var(--ok)}.st.bad{background:var(--badbg);color:var(--bad)}.st.warn{background:var(--warnbg);color:var(--warn)}
-.big{font-size:18px;margin:8px 0 2px}
-.mute{color:var(--mute);font-size:14px}
-label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
-input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
-input[type=time],input[type=date]{width:100%}
+.banner.alert{background:var(--albg);color:#fff;font-weight:600;border-color:rgba(255,107,107,.5);box-shadow:0 0 0 4px rgba(229,72,77,.08)}
+.banner.alert::before{content:"!!";width:26px;border-radius:999px;background:#e5484d;color:#fff;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 12px}
+#cards .card{margin:0;position:relative;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sym{font:650 20px Inter,sans-serif;letter-spacing:.01em}
+.row .st{display:inline-flex;align-items:center;gap:6px;font:600 12px Inter,sans-serif;padding:5px 10px;border-radius:999px}
+.row .st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.row .st.ok{background:var(--okbg);color:var(--ok)}.row .st.bad{background:var(--badbg);color:var(--bad)}.row .st.warn{background:var(--warnbg);color:var(--warn)}
+.big{font:600 17px/1.35 Inter,sans-serif;margin:14px 0 4px;color:var(--ink)}
+.mute{color:var(--mute);font-size:13px}
+#cards .card .mute:last-child{margin-top:8px;font-size:11.5px;color:#5f646c}
+label{display:block;font:500 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:10px 0 6px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 12px;min-height:44px}
+input[type=time],input[type=date]{width:100%;color-scheme:dark}
 select{width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{background:var(--accent);color:var(--bg);border:0;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);min-height:36px;padding:4px 10px;font-weight:400}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
-summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
-.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
-a{color:var(--accent)}
-.nh{font:600 18px Georgia,serif;margin:6px 0 8px}
-.ev{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+button{background:var(--accent);color:#0a0b0d;border:0;font-weight:650;cursor:pointer;padding:0 18px}
+button:hover{filter:brightness(1.06)}
+button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);min-height:34px;padding:4px 12px;font-weight:500;font-size:13px}
+button.ghost:hover{color:var(--bad);border-color:rgba(240,124,124,.35)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px;margin:0 0 10px}
+details[open]{padding-bottom:14px}
+summary{cursor:pointer;font:600 14px Inter,sans-serif;min-height:48px;display:flex;align-items:center;justify-content:space-between;list-style:none;color:#c3c8cf}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details[open] summary::after{transform:rotate(-135deg)}
+details p{color:#aab0b8;font-size:14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+a{color:var(--accent);text-decoration:none;font-weight:500}
+a:hover{text-decoration:underline}
+#news .card{padding:18px 18px 16px}
+.nh{font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:2px 0 8px}
+.ev{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
 .ev:first-of-type{border-top:0}
-.ev .tm{font-weight:600;min-width:46px}
-.ev .cur{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--badbg);color:var(--bad);white-space:nowrap}
-.ev.up .tm,.ev.up .ti{color:var(--bad)}
-.ev.alert{background:var(--albg);border-radius:8px;padding:10px;margin:2px -10px}
-.ev.alert .tm,.ev.alert .ti{color:var(--al);font-weight:700}
-.ev.done{opacity:.45}
+.ev .tm{font-weight:650;min-width:46px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ev .cur{font:700 11px Inter,sans-serif;padding:3px 8px;border-radius:7px;background:var(--badbg);color:var(--bad);white-space:nowrap}
+.ev .ti{font-weight:550;color:var(--ink)}
+.ev .mute{font-size:12.5px;margin-top:2px}
+.ev.up .tm{color:#f5a3a3}
+.ev.alert{background:var(--albg);border:1px solid rgba(255,107,107,.45);border-radius:12px;padding:12px;margin:4px -12px}
+.ev.alert .tm,.ev.alert .ti{color:#fff;font-weight:700}
+.ev.alert .st{color:#ffb3b3!important;font-weight:600}
+.ev.done{opacity:.4}
 .ev.done .ti{text-decoration:line-through}
-.banner.alert{background:var(--albg);color:var(--al);font-weight:600}
-.rule{font-size:14px;color:var(--mute);margin:14px 0 0}
+.rule{font-size:12.5px;color:#5f646c;margin:16px 0 0;line-height:1.6}
+main>p>a{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+main>p>a::after{content:"↗";font-size:13px}
+@media(max-width:560px){main{padding:20px 14px 32px}.clock{font-size:46px}#cards{grid-template-columns:1fr}.two{grid-template-columns:1fr}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){.banner.alert::before{animation:none}summary::after{transition:none}}
+
+.news-card{transition:background .4s,border-color .4s,box-shadow .4s}
+.zone-h{margin:0 0 12px}
+.zone-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font:800 12px Inter,sans-serif;letter-spacing:.1em}
+.zone-big{font:800 30px/1.1 Inter,sans-serif;letter-spacing:-.01em;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.zone-sub{font-size:13.5px;color:#c3c8cf}
+.news-card.zone-today{background:linear-gradient(180deg,rgba(229,72,77,.22),rgba(229,72,77,.08));border:1px solid rgba(255,107,107,.6);box-shadow:0 0 0 4px rgba(229,72,77,.10),0 18px 50px rgba(229,72,77,.12)}
+.zone-today .zone-badge{background:#e5484d;color:#fff}
+.zone-today .zone-big{color:#ff8a8a}
+.zone-today .ev{border-top-color:rgba(255,255,255,.08)}
+.news-card.zone-alert{background:linear-gradient(180deg,rgba(139,92,246,.30),rgba(139,92,246,.10));border:1px solid rgba(180,156,255,.75);box-shadow:0 0 0 4px rgba(139,92,246,.16),0 18px 60px rgba(139,92,246,.22);animation:zoneGlow 1.6s ease-in-out infinite}
+.zone-alert .zone-badge{background:#8b5cf6;color:#fff}
+.zone-alert .zone-big{color:#e4d8ff;font-size:40px}
+@keyframes zoneGlow{0%,100%{box-shadow:0 0 0 4px rgba(139,92,246,.16),0 18px 60px rgba(139,92,246,.22)}50%{box-shadow:0 0 0 8px rgba(139,92,246,.08),0 18px 60px rgba(139,92,246,.35)}}
+.news-card.zone-done{background:#141519;border-color:rgba(255,255,255,.06);filter:saturate(.3)}
+.zone-done .zone-badge{background:#2a2d33;color:#9aa0a8}
+.zone-done .zone-big{color:#8a9099;font-size:24px}
+.zone-done .zone-sub{color:#6f757e}
+.ev.alert{background:rgba(139,92,246,.22)!important;border-color:rgba(180,156,255,.6)!important}
+.ev.alert .st{color:#e4d8ff!important}
+.banner.alert{background:rgba(139,92,246,.18);border-color:rgba(180,156,255,.55);box-shadow:0 0 0 4px rgba(139,92,246,.10)}
+.banner.alert::before{background:#8b5cf6}
+@media(max-width:560px){.zone-big{font-size:26px}.zone-alert .zone-big{font-size:34px}}
+@media(prefers-reduced-motion:reduce){.news-card.zone-alert{animation:none}}
 </style>
 </head>
 <body>
@@ -119,22 +173,33 @@ function evRow(e,n,showDay){
  if(showDay)cls+=" up";
  else if(diff>600000){cls+=" up";st="через "+dur(Math.ceil(diff/60000))}
  else if(diff>=-360000){cls+=" alert";st=diff>0?"НОВОСТЬ ЧЕРЕЗ "+mmss(diff)+": закройте позицию":"ВЫШЛА "+mmss(-diff)+" назад"}
- else{cls+=" done";st="закончено"}
+ else{cls+=" done";st="неактуально"}
  var fp=(e.forecast?"прогноз "+esc(e.forecast):"")+(e.previous?(e.forecast?", ":"")+"пред. "+esc(e.previous):"");
  return '<div class="'+cls+'"><span class="tm">'+(dd?dd+" ":"")+wTime(d)+'</span><span class="cur">'+e.cur+'</span><span><span class="ti">'+esc(e.title)+'</span>'+(st?' <span class="mute st">('+st+')</span>':'')+(fp?'<div class="mute">'+fp+'</div>':'')+'</span></div>';
 }
 function renderNews(n){
  var el=document.getElementById("news");if(!el)return;
  if(NEWS===null){el.innerHTML="";return}
- var h='<div class="card"><div class="nh">Красные новости и Bank Holiday сегодня (USD и EUR)</div>';
  var stale=NEWSUP?(Date.now()-new Date(NEWSUP).getTime())/36e5>30:true;
- if(NEWSERR||stale)h+='<div class="banner bad">'+esc(NEWSERR||"Данные о новостях устарели")+'. Проверьте календарь вручную.</div>';
- var today=NEWS.filter(function(e){return wDate(new Date(e.t))===n.date}).sort(function(a,b){return (b.impact==="Holiday")-(a.impact==="Holiday")});
+ var tdy=NEWS.filter(function(e){return wDate(new Date(e.t))===n.date});
+ var df=function(e){return new Date(e.t).getTime()-Date.now()};
+ var hol=tdy.filter(function(e){return e.impact==="Holiday"});
+ var hi=tdy.filter(function(e){return e.impact!=="Holiday"}).sort(function(a,b){return new Date(a.t)-new Date(b.t)});
+ var red=hi.filter(function(e){return df(e)>600000});
+ var vio=hi.filter(function(e){var d=df(e);return d<=600000&&d>=-360000});
+ var gray=hi.filter(function(e){return df(e)<-360000});
  var next=NEWS.filter(function(e){return wDate(new Date(e.t))>n.date}).slice(0,6);
- h+=today.length?today.map(function(e){return evRow(e,n,false)}).join(""):'<div class="mute">Сегодня красных новостей и Bank Holiday по USD и EUR нет.</div>';
- if(next.length)h+='<div class="nh" style="margin-top:14px">Ближайшие красные новости и Bank Holiday</div>'+next.map(function(e){return evRow(e,n,true)}).join("");
- h+='<div class="mute" style="margin-top:10px">Источник: Forex Factory (красная папка и Bank Holiday). Время по Варшаве.'+(NEWSUP?" Обновлено: "+new Date(NEWSUP).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+".":"")+' Перед сделкой возле новости сверяйтесь с календарём на ftmo.com.</div></div>';
- el.innerHTML=h;
+ var h="";
+ if(NEWSERR||stale)h+='<div class="banner bad">'+esc(NEWSERR||"Данные о новостях устарели")+'. Проверьте календарь вручную.</div>';
+ if(vio.length){var a=vio[0],d=df(a);
+  h+='<div class="card news-card zone-alert"><div class="zone-h"><span class="zone-badge">!! НОВОСТЬ '+a.cur+'</span><div class="zone-big">'+(d>0?"через "+mmss(d):"вышла "+mmss(-d)+" назад")+'</div><div class="zone-sub">'+esc(a.title)+(d>0?" · закройте позицию":"")+'</div></div>'+vio.map(function(e){return evRow(e,n,false)}).join("")+'</div>'}
+ if(red.length||hol.length)h+='<div class="card news-card zone-today"><div class="zone-h"><span class="zone-badge">!! СЕГОДНЯ</span><div class="zone-big">КРАСНЫЕ НОВОСТИ</div><div class="zone-sub">USD и EUR · время по Варшаве</div></div>'+hol.concat(red).map(function(e){return evRow(e,n,false)}).join("")+'</div>';
+ if(gray.length)h+='<div class="card news-card zone-done"><div class="zone-h"><span class="zone-badge">СЕГОДНЯ</span><div class="zone-big">Новости прошли</div><div class="zone-sub">Неактуально на сегодня</div></div>'+gray.map(function(e){return evRow(e,n,false)}).join("")+'</div>';
+ var c='<div class="card">';
+ if(!tdy.length)c+='<div class="nh">Красные новости и Bank Holiday сегодня (USD и EUR)</div><div class="mute">Сегодня красных новостей и Bank Holiday по USD и EUR нет.</div>';
+ if(next.length)c+='<div class="nh"'+(tdy.length?'':' style="margin-top:14px"')+'>Ближайшие красные новости и Bank Holiday</div>'+next.map(function(e){return evRow(e,n,true)}).join("");
+ c+='<div class="mute" style="margin-top:10px">Источник: Forex Factory (красная папка и Bank Holiday). Время по Варшаве.'+(NEWSUP?" Обновлено: "+new Date(NEWSUP).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+".":"")+' Перед сделкой возле новости сверяйтесь с календарём на ftmo.com.</div></div>';
+ el.innerHTML=h+c;
 }
 function ovFor(sym,date){return AUTO.concat(mem.ov).filter(function(o){return o.sym===sym&&o.date===date})[0]}
 
