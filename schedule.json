@@ -1,34 +1,90 @@
 {
  "news": [
   {
-   "t": "2026-12-04T08:30:00-05:00",
+   "t": "2026-12-07T08:30:00-05:00",
+   "impact": "High",
+   "cur": "EUR",
+   "title": "ECB President-Designate Hernandez de Cos Speaks",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-08T02:03:00-05:00",
+   "impact": "Holiday",
+   "cur": "EUR",
+   "title": "Italian Bank Holiday",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-09T14:00:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "Average Hourly Earnings m/m",
-   "forecast": "0.3%",
+   "title": "FOMC Economic Projections",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-09T14:00:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "FOMC Statement",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-09T14:00:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "Federal Funds Rate",
+   "forecast": "4.25%",
+   "previous": "4.00%"
+  },
+  {
+   "t": "2026-12-09T14:30:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "FOMC Press Conference",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-10T08:30:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "CPI m/m",
+   "forecast": "-0.1%",
    "previous": "0.4%"
   },
   {
-   "t": "2026-12-04T08:30:00-05:00",
+   "t": "2026-12-10T08:30:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "Non-Farm Employment Change",
-   "forecast": "92K",
-   "previous": "165K"
+   "title": "CPI y/y",
+   "forecast": "3.7%",
+   "previous": "3.7%"
   },
   {
-   "t": "2026-12-04T08:30:00-05:00",
+   "t": "2026-12-10T08:30:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "Unemployment Rate",
-   "forecast": "4.1%",
-   "previous": "4.1%"
+   "title": "Core CPI m/m",
+   "forecast": "0.2%",
+   "previous": "0.3%"
+  },
+  {
+   "t": "2026-12-10T08:30:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "Core CPI y/y",
+   "forecast": "2.9%",
+   "previous": "2.6%"
   }
  ],
- "news_updated": "2026-12-06T05:20:07Z",
+ "news_updated": "2026-12-06T07:29:49Z",
  "news_error": "",
  "latest_update": "3 Dec 2026",
  "warnings": [],
- "updated": "2026-12-06T05:20:09Z",
+ "updated": "2026-12-06T07:29:51Z",
  "overrides": []
 }
