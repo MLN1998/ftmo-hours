@@ -82,9 +82,9 @@
   }
  ],
  "news_updated": "2026-12-08T15:21:24Z",
- "news_error": "",
+ "news_error": "Не удалось прочитать Forex Factory: HTTP Error 429: Too Many Requests",
  "latest_update": "3 Dec 2026",
  "warnings": [],
- "updated": "2026-12-08T15:21:25Z",
+ "updated": "2026-12-08T17:23:39Z",
  "overrides": []
 }
