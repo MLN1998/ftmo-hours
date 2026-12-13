@@ -1,90 +1,66 @@
 {
  "news": [
   {
-   "t": "2026-12-07T08:30:00-05:00",
-   "impact": "High",
-   "cur": "EUR",
-   "title": "ECB President-Designate Hernandez de Cos Speaks",
-   "forecast": "",
-   "previous": ""
-  },
-  {
-   "t": "2026-12-08T02:03:00-05:00",
-   "impact": "Holiday",
-   "cur": "EUR",
-   "title": "Italian Bank Holiday",
-   "forecast": "",
-   "previous": ""
-  },
-  {
-   "t": "2026-12-09T14:00:00-05:00",
+   "t": "2026-12-15T08:30:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "FOMC Economic Projections",
-   "forecast": "",
-   "previous": ""
-  },
-  {
-   "t": "2026-12-09T14:00:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "FOMC Statement",
-   "forecast": "",
-   "previous": ""
-  },
-  {
-   "t": "2026-12-09T14:00:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "Federal Funds Rate",
-   "forecast": "4.25%",
-   "previous": "4.00%"
-  },
-  {
-   "t": "2026-12-09T14:30:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "FOMC Press Conference",
-   "forecast": "",
-   "previous": ""
-  },
-  {
-   "t": "2026-12-10T08:30:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "CPI m/m",
-   "forecast": "-0.1%",
-   "previous": "0.4%"
-  },
-  {
-   "t": "2026-12-10T08:30:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "CPI y/y",
-   "forecast": "3.7%",
-   "previous": "3.7%"
-  },
-  {
-   "t": "2026-12-10T08:30:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "Core CPI m/m",
+   "title": "Core PPI m/m",
    "forecast": "0.2%",
    "previous": "0.3%"
   },
   {
-   "t": "2026-12-10T08:30:00-05:00",
+   "t": "2026-12-15T08:30:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "Core CPI y/y",
-   "forecast": "2.9%",
-   "previous": "2.6%"
+   "title": "PPI m/m",
+   "forecast": "-0.2%",
+   "previous": "0.3%"
+  },
+  {
+   "t": "2026-12-16T08:30:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "Core Retail Sales m/m",
+   "forecast": "-0.1%",
+   "previous": "0.6%"
+  },
+  {
+   "t": "2026-12-16T08:30:00-05:00",
+   "impact": "High",
+   "cur": "USD",
+   "title": "Retail Sales m/m",
+   "forecast": "0.0%",
+   "previous": "0.2%"
+  },
+  {
+   "t": "2026-12-17T08:15:00-05:00",
+   "impact": "High",
+   "cur": "EUR",
+   "title": "Main Refinancing Rate",
+   "forecast": "2.90%",
+   "previous": "2.65%"
+  },
+  {
+   "t": "2026-12-17T08:15:00-05:00",
+   "impact": "High",
+   "cur": "EUR",
+   "title": "Monetary Policy Statement",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-17T08:45:00-05:00",
+   "impact": "High",
+   "cur": "EUR",
+   "title": "ECB Press Conference",
+   "forecast": "",
+   "previous": ""
   }
  ],
- "news_updated": "2026-12-13T03:57:33Z",
+ "news_updated": "2026-12-13T06:18:29Z",
  "news_error": "",
  "latest_update": "10 Dec 2026",
  "warnings": [],
- "updated": "2026-12-13T03:57:34Z",
+ "updated": "2026-12-13T06:18:31Z",
  "overrides": []
 }
