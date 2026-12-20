@@ -1,66 +1,66 @@
 {
  "news": [
   {
-   "t": "2026-12-15T08:30:00-05:00",
+   "t": "2026-12-23T08:30:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "Core PPI m/m",
+   "title": "Core PCE Price Index m/m",
    "forecast": "0.2%",
    "previous": "0.3%"
   },
   {
-   "t": "2026-12-15T08:30:00-05:00",
+   "t": "2026-12-23T08:30:00-05:00",
    "impact": "High",
    "cur": "USD",
-   "title": "PPI m/m",
-   "forecast": "-0.1%",
-   "previous": "0.3%"
+   "title": "Final GDP q/q",
+   "forecast": "4.3%",
+   "previous": "4.3%"
   },
   {
-   "t": "2026-12-16T08:30:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "Core Retail Sales m/m",
-   "forecast": "-0.1%",
-   "previous": "0.6%"
-  },
-  {
-   "t": "2026-12-16T08:30:00-05:00",
-   "impact": "High",
-   "cur": "USD",
-   "title": "Retail Sales m/m",
-   "forecast": "0.0%",
-   "previous": "0.2%"
-  },
-  {
-   "t": "2026-12-17T08:15:00-05:00",
-   "impact": "High",
+   "t": "2026-12-24T02:02:00-05:00",
+   "impact": "Holiday",
    "cur": "EUR",
-   "title": "Main Refinancing Rate",
-   "forecast": "2.90%",
-   "previous": "2.65%"
-  },
-  {
-   "t": "2026-12-17T08:15:00-05:00",
-   "impact": "High",
-   "cur": "EUR",
-   "title": "Monetary Policy Statement",
+   "title": "German Bank Holiday",
    "forecast": "",
    "previous": ""
   },
   {
-   "t": "2026-12-17T08:45:00-05:00",
-   "impact": "High",
+   "t": "2026-12-25T02:01:00-05:00",
+   "impact": "Holiday",
    "cur": "EUR",
-   "title": "ECB Press Conference",
+   "title": "French Bank Holiday",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-25T02:02:00-05:00",
+   "impact": "Holiday",
+   "cur": "EUR",
+   "title": "German Bank Holiday",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-25T02:03:00-05:00",
+   "impact": "Holiday",
+   "cur": "EUR",
+   "title": "Italian Bank Holiday",
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "t": "2026-12-25T08:00:00-05:00",
+   "impact": "Holiday",
+   "cur": "USD",
+   "title": "Bank Holiday",
    "forecast": "",
    "previous": ""
   }
  ],
- "news_updated": "2026-12-20T04:52:59Z",
+ "news_updated": "2026-12-20T07:08:56Z",
  "news_error": "",
  "latest_update": "17 Dec 2026",
  "warnings": [],
- "updated": "2026-12-20T04:53:00Z",
+ "updated": "2026-12-20T07:08:58Z",
  "overrides": []
 }
