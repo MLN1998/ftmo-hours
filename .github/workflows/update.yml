@@ -1,7 +1,7 @@
 name: update
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,9 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install --quiet anthropic
       - run: python3 update_schedule.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - run: |
           git config user.name bot
           git config user.email bot@example.com
-          git add schedule.json
+          git add schedule.json index.html
           git diff --staged --quiet || (git commit -m "update" && git push)
