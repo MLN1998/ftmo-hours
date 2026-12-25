@@ -117,7 +117,6 @@ main>p>a::after{content:"↗";font-size:13px}
 <div id="banners"></div>
 <div id="cards"></div>
 <div id="upcoming"></div>
-<div id="ftmo"></div>
 <div id="news"></div>
 
 <details id="addbox">
@@ -304,17 +303,6 @@ function render(){
  var up=Object.keys(days).sort().map(function(d){
   var hn2=HOL.filter(function(h){return h[0]===d})[0];
   return '<div class="item"><span><b>'+dShort(d)+'</b>'+(hn2?' <span class="mute">· '+hn2[1]+'</span>':'')+'</span><span style="text-align:right">'+SYMS.map(function(sym){var o=dayOv(sym,d);return o?'<div><b>'+sym+'</b>: '+ovText(o)+'</div>':''}).join("")+'</span></div>'}).join("");
- // what FTMO wrote about XAUUSD and GER40, in plain Russian
- var fEl=document.getElementById("ftmo");
- if(fEl){
-  var since=addDays(n.date,-21),rel=NOTES.filter(function(x){return x.relevant&&x.date>=since}).slice(0,1);
-  var last=NOTES[0];
-  var fh='<div class="card"><div class="nh">Что пишет FTMO про XAUUSD и GER40</div>';
-  if(!rel.length&&last)fh+='<div class="item"><span>Последняя новость FTMO ('+dShort(last.date)+'): изменений по XAUUSD и GER40 нет.</span></div>';
-  rel.forEach(function(x){fh+='<div class="item" style="display:block"><div><b>Trading Update '+dShort(x.date)+'</b> · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">открыть</a></div><div style="margin-top:4px">'+esc(x.summary)+'</div></div>'});
-  fh+='<div class="mute" style="margin-top:10px">'+(READER==="claude"?"Каждую новость FTMO целиком читает ИИ (Claude) и сам переносит даты и время в часы торгов выше.":"Новости FTMO читает бот: таблицы и строки с датами. Даты и время сразу переносятся в часы торгов выше.")+'</div></div>';
-  fEl.innerHTML=NOTES.length?fh:"";
- }
  var upEl=document.getElementById("upcoming");
  if(upEl)upEl.innerHTML=up?'<div class="card"><div class="nh">Ближайшие изменения часов (FTMO)</div>'+up+'<div class="mute" style="margin-top:10px">Время по Варшаве. Инструменты, которых нет в списке на этот день, торгуются по обычным часам.</div></div>':"";
  document.getElementById("banners").innerHTML=b;
