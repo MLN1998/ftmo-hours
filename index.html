@@ -41,6 +41,7 @@ h1::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok
 .row .st.ok{background:var(--okbg);color:var(--ok)}.row .st.bad{background:var(--badbg);color:var(--bad)}.row .st.warn{background:var(--warnbg);color:var(--warn)}
 .big{font:600 17px/1.35 Inter,sans-serif;margin:14px 0 4px;color:var(--ink)}
 .mute{color:var(--mute);font-size:13px}
+.hrs{font:600 13px Inter,sans-serif;color:#c3c8cf;margin:2px 0 6px;font-variant-numeric:tabular-nums}
 #cards .card .mute:last-child{margin-top:8px;font-size:11.5px;color:#5f646c}
 label{display:block;font:500 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:10px 0 6px}
 input,select,button{font:inherit;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 12px;min-height:44px}
@@ -115,6 +116,7 @@ main>p>a::after{content:"↗";font-size:13px}
 <div class="mute" id="sync"></div>
 <div id="banners"></div>
 <div id="cards"></div>
+<div id="upcoming"></div>
 <div id="news"></div>
 
 <details id="addbox">
@@ -137,7 +139,7 @@ main>p>a::after{content:"↗";font-size:13px}
 </details>
 
 <p><a href="https://ftmo.com/en/blog/category/trading-updates/" target="_blank" rel="noopener">Официальные Trading Updates FTMO</a></p>
-<p class="rule">Funded Standard: позиции нужно закрыть до рыночного перерыва дольше 2 часов, в том числе перед выходными и до раннего закрытия в праздник. Бот читает Trading Updates FTMO каждые 2 часа. Источник правды: спецификация символа в MT5 и сами Trading Updates.</p>
+<p class="rule">Funded Standard: позиции нужно закрыть до рыночного перерыва дольше 2 часов, в том числе перед выходными и до раннего закрытия в праздник. Бот читает Trading Updates FTMO каждые 30 минут, страница перечитывает данные каждые 10 минут. Источник правды: спецификация символа в MT5 и сами Trading Updates.</p>
 </main>
 <script>
 var SYMS=["XAUUSD","GER40"];
@@ -160,7 +162,12 @@ function tm(s){if(!s)return null;var a=s.split(":");return ((+a[0]*60+ +a[1])-60
 function fmt(m){return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
 function dur(m){return Math.floor(m/60)+" ч "+m%60+" мин"}
 function addDays(d,n){var x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-var AUTO=[],WARN=[],LATEST=null,NEWS=null,NEWSUP=null,NEWSERR="";
+var AUTO=[],WARN=[],LATEST=null,NEWS=null,NEWSUP=null,NEWSERR="",UPDATED=null;
+// copy of schedule.json that the bot writes into this page on every run: the page works even opened as a file
+var EMBED=/*DATA*/{"news":[{"t":"2026-12-23T08:30:00-05:00","impact":"High","cur":"USD","title":"Core PCE Price Index m/m","forecast":"0.2%","previous":"0.3%"},{"t":"2026-12-23T08:30:00-05:00","impact":"High","cur":"USD","title":"Final GDP q/q","forecast":"4.3%","previous":"4.3%"},{"t":"2026-12-24T02:02:00-05:00","impact":"Holiday","cur":"EUR","title":"German Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:01:00-05:00","impact":"Holiday","cur":"EUR","title":"French Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:02:00-05:00","impact":"Holiday","cur":"EUR","title":"German Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:03:00-05:00","impact":"Holiday","cur":"EUR","title":"Italian Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T08:00:00-05:00","impact":"Holiday","cur":"USD","title":"Bank Holiday","forecast":"","previous":""}],"news_updated":"2026-12-25T09:03:12Z","news_error":"","latest_update":"23 Dec 2026","warnings":[],"updated":"2026-12-25T09:03:13Z","overrides":[{"date":"2026-12-24","sym":"GER40","type":"closed","time":""},{"date":"2026-12-24","sym":"XAUUSD","type":"early","time":"20:45"},{"date":"2026-12-25","sym":"GER40","type":"closed","time":""},{"date":"2026-12-25","sym":"XAUUSD","type":"closed","time":""},{"date":"2026-12-28","sym":"GER40","type":"late","time":"02:20"},{"date":"2026-12-31","sym":"GER40","type":"closed","time":""},{"date":"2027-01-01","sym":"GER40","type":"closed","time":""},{"date":"2027-01-01","sym":"XAUUSD","type":"closed","time":""},{"date":"2027-01-04","sym":"GER40","type":"late","time":"02:20"}]}/*END*/;
+// FTMO closes every symbol on these days every year
+var ALWAYS_CLOSED={"12-25":"Рождество","01-01":"Новый год"};
+function fresh(){return UPDATED&&(Date.now()-new Date(UPDATED).getTime())/36e5<=30}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function wDate(d){return d.toLocaleDateString("sv-SE",{timeZone:TZ})}
 function wTime(d){return d.toLocaleTimeString("ru-RU",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}
@@ -201,7 +208,38 @@ function renderNews(n){
  c+='<div class="mute" style="margin-top:10px">Источник: Forex Factory (красная папка и Bank Holiday). Время по Варшаве.'+(NEWSUP?" Обновлено: "+new Date(NEWSUP).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+".":"")+' Перед сделкой возле новости сверяйтесь с календарём на ftmo.com.</div></div>';
  el.innerHTML=h+c;
 }
-function ovFor(sym,date){return AUTO.concat(mem.ov).filter(function(o){return o.sym===sym&&o.date===date})[0]}
+// all changes for one symbol and day, merged: a day can have both a late open and an early close.
+// Your own entries win over the bot for that symbol and day.
+function dayOv(sym,date){
+ var f=function(o){return o.sym===sym&&o.date===date};
+ var man=mem.ov.filter(f),au=AUTO.filter(f),list=man.length?man:au;
+ if(!list.length){var ac=ALWAYS_CLOSED[date.slice(5)];return ac?{closed:true,early:null,late:null,src:"rule"}:null}
+ var r={closed:false,early:null,late:null,src:man.length?"manual":"auto"};
+ list.forEach(function(o){if(o.type==="closed")r.closed=true;if(o.type==="early")r.early=tm(o.time);if(o.type==="late")r.late=tm(o.time)});
+ return r;
+}
+function ovText(r){
+ if(r.closed)return "рынок закрыт весь день";
+ var p=[];if(r.late!==null)p.push("открывается позже, в "+fmt(r.late));if(r.early!==null)p.push("закрывается раньше, в "+fmt(r.early));
+ return p.join(" и ");
+}
+function normHours(sym,wd){var hr=(SCH[sym]||{})[wd];return hr?[tm(hr[0]),tm(hr[1])]:null}
+// one sentence per symbol: what exactly happens today
+function todayLine(sym,o,wd,why){
+ var nh=normHours(sym,wd);
+ if(!o)return sym+": обычные часы"+(nh?", закрытие в "+fmt(nh[1]):"");
+ if(o.closed)return sym+" сегодня не работает: рынок закрыт весь день";
+ var p=[];
+ if(o.late!==null)p.push("открывается позже, в "+fmt(o.late)+(nh?" (обычно "+fmt(nh[0])+")":""));
+ if(o.early!==null)p.push("закрывается раньше, в "+fmt(o.early)+(nh?" (обычно "+fmt(nh[1])+")":""));
+ return sym+" сегодня "+p.join(" и ")+" по Варшаве";
+}
+function dShort(d){return new Date(d+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})}
+function holName(date){
+ var h=HOL.filter(function(x){return x[0]===date})[0];if(h)return h[1];
+ var ff=(NEWS||[]).filter(function(e){return e.impact==="Holiday"&&wDate(new Date(e.t))===date});
+ return ff.length?"Bank Holiday ("+ff.map(function(e){return e.cur}).filter(function(c,i,a){return a.indexOf(c)===i}).join(", ")+")":null;
+}
 
 function render(){
  var n=now();
@@ -209,32 +247,55 @@ function render(){
  document.getElementById("date").textContent=new Date(n.date+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
  var b="";
  WARN.forEach(function(w){b+='<div class="banner bad">Новость FTMO упоминает ваш инструмент, но бот не смог прочитать время: '+(w.date?w.date+" ":"")+w.text.replace(/[<>&]/g,"")+'. Проверьте Trading Update вручную.</div>'});
- if(NEWS)NEWS.forEach(function(e){if(e.impact==="Holiday"&&wDate(new Date(e.t))===n.date)b+='<div class="banner warn">Сегодня Bank Holiday: '+esc(e.title)+' ('+e.cur+'). Проверьте часы закрытия: рынок может закрыться раньше.</div>'});
  if(NEWS)NEWS.forEach(function(e){if(e.impact!=="High")return;var df=new Date(e.t).getTime()-Date.now();if(df<=600000&&df>=-360000)b+='<div class="banner alert">'+(df>0?"Красная новость "+e.cur+" через "+mmss(df)+": ":"Красная новость "+e.cur+" вышла "+mmss(-df)+" назад: ")+esc(e.title)+'</div>'});
- var soon=HOL.filter(function(h){return h[0]>n.date&&h[0]<=addDays(n.date,3)});
- soon.forEach(function(h){b+='<div class="banner warn">Рядом праздник: '+h[1]+' ('+h[0].split("-").reverse().join(".")+'). Проверьте Trading Update FTMO: часы могут быть сокращены.</div>'});
- if(n.wd==="Fri")b+='<div class="banner warn">Пятница. Закройте позиции до закрытия на выходные.</div>';
+
+ // today: one clear line on what the market does
+ var hol=HOL.filter(function(h){return h[0]===n.date})[0],hn=hol?hol[1]:null,why=holName(n.date);
+ var st=SYMS.map(function(sym){return {sym:sym,o:dayOv(sym,n.date)}});
+ var changed=st.filter(function(x){return x.o}),allClosed=changed.length===SYMS.length&&changed.every(function(x){return x.o.closed});
+ var weekend=n.wd==="Sat"||n.wd==="Sun";
+ if(allClosed)b+='<div class="banner bad">'+(why?"Сегодня праздник: "+why+". ":"")+'Рынок закрыт: '+SYMS.join(" и ")+' сегодня не работают ('+(changed.some(function(x){return x.o.src==="rule"})?"в этот день FTMO закрывает всё каждый год":"по Trading Update FTMO")+').</div>';
+ else if(changed.length)b+='<div class="banner bad">'+(why?"Сегодня праздник: "+why+". ":"Сегодня FTMO изменил часы торгов. ")+st.map(function(x){return todayLine(x.sym,x.o,n.wd)}).join(". ")+'.</div>';
+ else if(hn&&!weekend)b+='<div class="banner warn">Сегодня праздник: '+hn+'. '+(fresh()?'В Trading Update FTMO изменений для '+SYMS.join(" и ")+' нет: обычные часы.':'Нет свежих данных FTMO: часы не подтверждены, проверьте MT5 и Trading Update.')+'</div>';
+ var ffh=(NEWS||[]).filter(function(e){return e.impact==="Holiday"&&wDate(new Date(e.t))===n.date});
+ if(ffh.length&&!weekend)b+='<div class="banner warn">Bank Holiday сегодня: '+ffh.map(function(e){return esc(e.title)+" ("+e.cur+")"}).join(", ")+'. Низкая ликвидность.'+(changed.length||LATEST?'':' Проверьте часы закрытия в Trading Update FTMO.')+'</div>';
+
+ // next 3 days: say what FTMO already announced
+ HOL.filter(function(h){return h[0]>n.date&&h[0]<=addDays(n.date,3)}).forEach(function(h){
+  var ch=SYMS.map(function(sym){var o=dayOv(sym,h[0]);return o?sym+": "+ovText(o)+(o.closed?"":" по Варшаве"):null});
+  if(ch.some(Boolean))ch=ch.map(function(t,i){return t||SYMS[i]+": обычные часы"});else ch=[];
+  b+='<div class="banner warn">Скоро праздник: '+h[1]+' ('+dShort(h[0])+'). '+(ch.length?ch.join("; ")+".":"FTMO пока не публиковал изменения часов для "+SYMS.join(" и ")+". Проверьте Trading Update ближе к дате.")+'</div>'});
+ if(n.wd==="Fri"&&!allClosed)b+='<div class="banner warn">Пятница. Закройте позиции до закрытия на выходные.</div>';
+
  var cards="";
- SYMS.forEach(function(sym){var oo=ovFor(sym,n.date);if(oo&&oo.type==="early")b+='<div class="banner bad">Сегодня '+sym+' закрывается раньше: в '+fmt(tm(oo.time))+' по Варшаве.</div>';if(oo&&oo.type==="closed")b+='<div class="banner bad">Сегодня '+sym+' закрыт весь день.</div>'});
- var tod=HOL.filter(function(h){return h[0]===n.date})[0];if(tod)b+='<div class="banner bad">Сегодня праздник: '+tod[1]+'. Часы могут быть сокращены.</div>';
- SYMS.forEach(function(sym){
-  var hr=(SCH[sym]||{})[n.wd]||null;var open=hr?tm(hr[0]):null,close=hr?tm(hr[1]):null;
-  var o=ovFor(sym,n.date);var src=o?(AUTO.indexOf(o)>-1?"Источник: новость FTMO":"Источник: внесено вручную"):"Источник: обычные часы (из спецификации MT5)";var eclose=close,eopen=open,note="";
-  if(o){
-   if(o.type==="closed"){eclose=null;eopen=null;note="Сегодня закрыт весь день (по вашей записи)."}
-   if(o.type==="early"){eclose=tm(o.time);note="Раннее закрытие сегодня: "+fmt(eclose)+" по Варшаве"}
-   if(o.type==="late"){eopen=tm(o.time);note="Позднее открытие сегодня: "+fmt(eopen)+" по Варшаве"}
-  }
-  var cls=hr?"warn":"bad",label=hr?"Нет данных":"Закрыт",big=hr?"Нет данных":"Выходной: рынок закрыт",sub="";
-  if(o&&o.type==="closed"){cls="bad";label="Закрыт";big="Торгов сегодня нет";sub=note}
+ st.forEach(function(x){
+  var sym=x.sym,o=x.o,nh=normHours(sym,n.wd),open=nh?nh[0]:null,close=nh?nh[1]:null;
+  var src=o?(o.src==="auto"?"Источник: Trading Update FTMO"+(LATEST?" от "+LATEST:""):o.src==="rule"?"В этот день FTMO закрывает все инструменты каждый год":"Источник: внесено вручную"):"Источник: обычные часы (из спецификации MT5)";
+  var unsure=!o&&hol&&nh&&!fresh();
+  var eopen=o&&o.late!==null?o.late:open,eclose=o&&o.early!==null?o.early:close,short=o&&!o.closed;
+  var reason=why?" в связи с праздником «"+why+"»":"";
+  var cls=nh?"warn":"bad",label=nh?"Нет данных":"Закрыт",big=nh?"Нет данных":"Выходной: рынок закрыт",sub="",hrs="";
+  if(unsure){cls="warn";label="Нет данных FTMO";big="Часы сегодня не подтверждены";hrs="Обычно: "+fmt(open)+"–"+fmt(close)+" по Варшаве";sub="Сегодня праздник «"+hn+"», а свежий Trading Update FTMO не загрузился. Проверьте сессию "+sym+" в MT5.";src="Источник: нет данных"}
+  else if(o&&o.closed){cls="bad";label="Закрыт сегодня";big="Сегодня рынок закрыт";sub=sym+" сегодня не работает весь день"+reason+".";hrs=nh?"Обычно: "+fmt(open)+"–"+fmt(close)+" по Варшаве":""}
   else if(eclose!==null&&eopen!==null){
-   if(n.min<eopen){cls="bad";label="Закрыт";big="Откроется в "+fmt(eopen);sub=note}
-   else if(n.min>=eclose){cls="bad";label="Закрыт";big="Закрылся в "+fmt(eclose);sub=note}
-   else{var left=eclose-n.min;cls=left<=120?"warn":"ok";label="Открыт";big="Закрытие в "+fmt(eclose)+", через "+dur(left);sub=note||(left<=120?"Меньше 2 часов до закрытия: подумайте, нужна ли позиция.":"")}
-  }else if(eclose!==null){big="Закрытие в "+fmt(eclose);sub=note;cls="ok";label="По вашей записи"}
-  
-  cards+='<div class="card"><div class="row"><span class="sym">'+sym+'</span><span class="st '+cls+'">'+label+'</span></div><div class="big">'+big+'</div><div class="mute">'+sub+'</div><div class="mute">'+src+'</div></div>';
+   var txt=short?"Сегодня "+sym+" "+ovText(o)+reason+". Время по Варшаве.":(why&&hol?"Праздник «"+why+"», но FTMO не менял часы "+sym+": обычное расписание.":"");
+   hrs="Часы сегодня (Варшава): "+fmt(eopen)+"–"+fmt(eclose)+(short?" · обычно "+fmt(open)+"–"+fmt(close):"");
+   var early=o&&o.early!==null;
+   if(n.min<eopen){cls="bad";label=short?"Изменены часы":"Закрыт";big="Откроется в "+fmt(eopen)+(early?", закроется раньше: в "+fmt(eclose):"");sub=txt}
+   else if(n.min>=eclose){cls="bad";label="Закрыт";big=(early?"Сегодня закрылся раньше: в ":"Закрылся в ")+fmt(eclose);sub=txt}
+   else{var left=eclose-n.min;cls=short||left<=120?"warn":"ok";label=early?"Закрывается раньше":(short?"Изменены часы":"Открыт");big=(early?"Сегодня закрытие раньше: в ":"Закрытие в ")+fmt(eclose)+", через "+dur(left);sub=txt||(left<=120?"Меньше 2 часов до закрытия: подумайте, нужна ли позиция.":"")}
+  }else if(eclose!==null){big="Закрытие в "+fmt(eclose);sub=ovText(o);cls="warn";label="По вашей записи"}
+  cards+='<div class="card"><div class="row"><span class="sym">'+sym+'</span><span class="st '+cls+'">'+label+'</span></div><div class="big">'+big+'</div>'+(hrs?'<div class="hrs">'+hrs+'</div>':'')+'<div class="mute">'+sub+'</div><div class="mute">'+src+'</div></div>';
  });
+
+ // upcoming changes for the next two weeks
+ var days={},lim=addDays(n.date,14);
+ AUTO.concat(mem.ov).forEach(function(o){if(o.date>n.date&&o.date<=lim)days[o.date]=1});
+ var up=Object.keys(days).sort().map(function(d){
+  var hn2=HOL.filter(function(h){return h[0]===d})[0];
+  return '<div class="item"><span><b>'+dShort(d)+'</b>'+(hn2?' <span class="mute">· '+hn2[1]+'</span>':'')+'</span><span style="text-align:right">'+SYMS.map(function(sym){var o=dayOv(sym,d);return o?'<div><b>'+sym+'</b>: '+ovText(o)+'</div>':''}).join("")+'</span></div>'}).join("");
+ var upEl=document.getElementById("upcoming");
+ if(upEl)upEl.innerHTML=up?'<div class="card"><div class="nh">Ближайшие изменения часов (FTMO)</div>'+up+'<div class="mute" style="margin-top:10px">Время по Варшаве. Инструменты, которых нет в списке на этот день, торгуются по обычным часам.</div></div>':"";
  document.getElementById("banners").innerHTML=b;
  document.getElementById("cards").innerHTML=cards;
  renderNews(n);
@@ -261,13 +322,31 @@ document.getElementById("f-add").addEventListener("click",function(){
  store.set("ftmo_ov",mem.ov);renderList();render();
 });
 renderList();render();setInterval(render,1000);
-fetch("schedule.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
- AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;NEWS=d.news||[];NEWSUP=d.news_updated;NEWSERR=d.news_error||"";var age=(Date.now()-new Date(d.updated).getTime())/36e5;
+var SRC=["schedule.json","https://mln1998.github.io/ftmo-hours/schedule.json"];
+function apply(d){
+ if(!d||!d.updated)return false;
+ if(UPDATED&&new Date(d.updated)<new Date(UPDATED))return false;   // never go back to older data
+ AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;NEWS=d.news||[];NEWSUP=d.news_updated;NEWSERR=d.news_error||"";UPDATED=d.updated;
+ return true;
+}
+function showSync(){
  var el=document.getElementById("sync");
- el.textContent=(LATEST?"Последняя новость FTMO: "+LATEST+". ":"")+"Бот проверил сайт: "+new Date(d.updated).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
- if(age>30){el.textContent+=". Данные устарели, проверьте Trading Updates вручную.";el.style.color="var(--bad)"}
- render();
-}).catch(function(){var el=document.getElementById("sync");el.textContent="Автообновление не работает: проверьте Trading Updates FTMO вручную.";el.style.color="var(--bad)"});
+ if(!UPDATED){el.textContent="Не удалось загрузить данные FTMO: часы на праздники не подтверждены, проверьте Trading Updates вручную.";el.style.color="var(--bad)";return}
+ el.textContent=(LATEST?"Последняя новость FTMO: "+LATEST+". ":"")+"Бот проверил сайт FTMO: "+new Date(UPDATED).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+ el.style.color="";
+ if(!fresh()){el.textContent+=". Данные устарели, проверьте Trading Updates вручную.";el.style.color="var(--bad)"}
+}
+function load(){
+ var i=0;
+ (function next(){
+  if(i>=SRC.length){showSync();render();return}
+  fetch(SRC[i++]+"?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.json()})
+   .then(function(d){apply(d);next()}).catch(next);
+ })();
+}
+apply(EMBED);showSync();render();
+load();setInterval(load,600000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)load()});
 </script>
 </body>
 </html>

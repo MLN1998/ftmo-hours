@@ -57,10 +57,65 @@
    "previous": ""
   }
  ],
- "news_updated": "2026-12-25T08:59:50Z",
+ "news_updated": "2026-12-25T09:03:12Z",
  "news_error": "",
  "latest_update": "23 Dec 2026",
  "warnings": [],
- "updated": "2026-12-25T08:59:51Z",
- "overrides": []
+ "updated": "2026-12-25T09:03:13Z",
+ "overrides": [
+  {
+   "date": "2026-12-24",
+   "sym": "GER40",
+   "type": "closed",
+   "time": ""
+  },
+  {
+   "date": "2026-12-24",
+   "sym": "XAUUSD",
+   "type": "early",
+   "time": "20:45"
+  },
+  {
+   "date": "2026-12-25",
+   "sym": "GER40",
+   "type": "closed",
+   "time": ""
+  },
+  {
+   "date": "2026-12-25",
+   "sym": "XAUUSD",
+   "type": "closed",
+   "time": ""
+  },
+  {
+   "date": "2026-12-28",
+   "sym": "GER40",
+   "type": "late",
+   "time": "02:20"
+  },
+  {
+   "date": "2026-12-31",
+   "sym": "GER40",
+   "type": "closed",
+   "time": ""
+  },
+  {
+   "date": "2027-01-01",
+   "sym": "GER40",
+   "type": "closed",
+   "time": ""
+  },
+  {
+   "date": "2027-01-01",
+   "sym": "XAUUSD",
+   "type": "closed",
+   "time": ""
+  },
+  {
+   "date": "2027-01-04",
+   "sym": "GER40",
+   "type": "late",
+   "time": "02:20"
+  }
+ ]
 }
