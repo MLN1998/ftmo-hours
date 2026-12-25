@@ -57,11 +57,11 @@
    "previous": ""
   }
  ],
- "news_updated": "2026-12-25T09:03:12Z",
+ "news_updated": "2026-12-25T10:36:10Z",
  "news_error": "",
  "latest_update": "23 Dec 2026",
  "warnings": [],
- "updated": "2026-12-25T09:03:13Z",
+ "updated": "2026-12-25T10:40:43Z",
  "overrides": [
   {
    "date": "2026-12-24",
@@ -117,5 +117,61 @@
    "type": "late",
    "time": "02:20"
   }
- ]
+ ],
+ "ftmo_notes": [
+  {
+   "date": "2026-12-23",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-23-dec-2026/",
+   "by": "rules",
+   "summary": "24.12: GER40 закрыт весь день, XAUUSD закрывается раньше, в 19:45; 25.12: GER40 закрыт весь день, XAUUSD закрыт весь день; 28.12: GER40 открывается позже, в 01:20; 31.12: GER40 закрыт весь день; 01.01: GER40 закрыт весь день, XAUUSD закрыт весь день; 04.01: GER40 открывается позже, в 01:20 (время по Варшаве).",
+   "relevant": true
+  },
+  {
+   "date": "2026-12-17",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-17-dec-2026/",
+   "by": "rules",
+   "summary": "24.12: GER40 закрыт весь день, XAUUSD закрывается раньше, в 19:45; 25.12: GER40 закрыт весь день, XAUUSD закрыт весь день; 28.12: GER40 открывается позже, в 01:20; 31.12: GER40 закрыт весь день; 01.01: GER40 закрыт весь день, XAUUSD закрыт весь день; 04.01: GER40 открывается позже, в 01:20 (время по Варшаве).",
+   "relevant": true
+  },
+  {
+   "date": "2026-12-10",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-10-dec-2026/",
+   "by": "rules",
+   "summary": "24.12: GER40 закрыт весь день, XAUUSD закрывается раньше, в 19:45; 25.12: GER40 закрыт весь день, XAUUSD закрыт весь день; 28.12: GER40 открывается позже, в 01:16; 31.12: GER40 закрыт весь день; 01.01: GER40 закрыт весь день, XAUUSD закрыт весь день (время по Варшаве).",
+   "relevant": true
+  },
+  {
+   "date": "2026-12-03",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-3-dec-2026/",
+   "by": "rules",
+   "summary": "Изменений по XAUUSD и GER40 нет.",
+   "relevant": false
+  },
+  {
+   "date": "2026-11-26",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-26-nov-2026/",
+   "by": "rules",
+   "summary": "26.11: GER40 закрывается раньше, в 22:00, XAUUSD закрывается раньше, в 20:30; 27.11: XAUUSD закрывается раньше, в 20:45 (время по Варшаве).",
+   "relevant": true
+  },
+  {
+   "date": "2026-11-23",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-23-nov-2026/",
+   "by": "rules",
+   "summary": "26.11: GER40 закрывается раньше, в 22:00, XAUUSD закрывается раньше, в 20:30; 27.11: XAUUSD закрывается раньше, в 20:45 (время по Варшаве).",
+   "relevant": true
+  },
+  {
+   "date": "2026-11-19",
+   "url": "https://ftmo.com/en/blog/trading-updates/trading-update-19-nov-2026/",
+   "by": "rules",
+   "summary": "26.11: GER40 закрывается раньше, в 22:00, XAUUSD закрывается раньше, в 20:30; 27.11: XAUUSD закрывается раньше, в 20:45 (время по Варшаве).",
+   "relevant": true
+  }
+ ],
+ "reader": "rules",
+ "ftmo_error": "",
+ "ftmo_ok": "2026-12-25T10:40:43Z",
+ "ai_error": "",
+ "ai_cache": {}
 }

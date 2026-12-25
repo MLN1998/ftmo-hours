@@ -117,6 +117,7 @@ main>p>a::after{content:"↗";font-size:13px}
 <div id="banners"></div>
 <div id="cards"></div>
 <div id="upcoming"></div>
+<div id="ftmo"></div>
 <div id="news"></div>
 
 <details id="addbox">
@@ -162,12 +163,14 @@ function tm(s){if(!s)return null;var a=s.split(":");return ((+a[0]*60+ +a[1])-60
 function fmt(m){return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
 function dur(m){return Math.floor(m/60)+" ч "+m%60+" мин"}
 function addDays(d,n){var x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-var AUTO=[],WARN=[],LATEST=null,NEWS=null,NEWSUP=null,NEWSERR="",UPDATED=null;
+var AUTO=[],WARN=[],LATEST=null,NEWS=null,NEWSUP=null,NEWSERR="",UPDATED=null,NOTES=[],READER="rules",FTMOERR="",FTMOOK=null,AIERR="";
 // copy of schedule.json that the bot writes into this page on every run: the page works even opened as a file
-var EMBED=/*DATA*/{"news":[{"t":"2026-12-23T08:30:00-05:00","impact":"High","cur":"USD","title":"Core PCE Price Index m/m","forecast":"0.2%","previous":"0.3%"},{"t":"2026-12-23T08:30:00-05:00","impact":"High","cur":"USD","title":"Final GDP q/q","forecast":"4.3%","previous":"4.3%"},{"t":"2026-12-24T02:02:00-05:00","impact":"Holiday","cur":"EUR","title":"German Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:01:00-05:00","impact":"Holiday","cur":"EUR","title":"French Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:02:00-05:00","impact":"Holiday","cur":"EUR","title":"German Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:03:00-05:00","impact":"Holiday","cur":"EUR","title":"Italian Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T08:00:00-05:00","impact":"Holiday","cur":"USD","title":"Bank Holiday","forecast":"","previous":""}],"news_updated":"2026-12-25T09:03:12Z","news_error":"","latest_update":"23 Dec 2026","warnings":[],"updated":"2026-12-25T09:03:13Z","overrides":[{"date":"2026-12-24","sym":"GER40","type":"closed","time":""},{"date":"2026-12-24","sym":"XAUUSD","type":"early","time":"20:45"},{"date":"2026-12-25","sym":"GER40","type":"closed","time":""},{"date":"2026-12-25","sym":"XAUUSD","type":"closed","time":""},{"date":"2026-12-28","sym":"GER40","type":"late","time":"02:20"},{"date":"2026-12-31","sym":"GER40","type":"closed","time":""},{"date":"2027-01-01","sym":"GER40","type":"closed","time":""},{"date":"2027-01-01","sym":"XAUUSD","type":"closed","time":""},{"date":"2027-01-04","sym":"GER40","type":"late","time":"02:20"}]}/*END*/;
+var EMBED=/*DATA*/{"news":[{"t":"2026-12-23T08:30:00-05:00","impact":"High","cur":"USD","title":"Core PCE Price Index m/m","forecast":"0.2%","previous":"0.3%"},{"t":"2026-12-23T08:30:00-05:00","impact":"High","cur":"USD","title":"Final GDP q/q","forecast":"4.3%","previous":"4.3%"},{"t":"2026-12-24T02:02:00-05:00","impact":"Holiday","cur":"EUR","title":"German Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:01:00-05:00","impact":"Holiday","cur":"EUR","title":"French Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:02:00-05:00","impact":"Holiday","cur":"EUR","title":"German Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T02:03:00-05:00","impact":"Holiday","cur":"EUR","title":"Italian Bank Holiday","forecast":"","previous":""},{"t":"2026-12-25T08:00:00-05:00","impact":"Holiday","cur":"USD","title":"Bank Holiday","forecast":"","previous":""}],"news_updated":"2026-12-25T10:36:10Z","news_error":"","latest_update":"23 Dec 2026","warnings":[],"updated":"2026-12-25T10:40:43Z","overrides":[{"date":"2026-12-24","sym":"GER40","type":"closed","time":""},{"date":"2026-12-24","sym":"XAUUSD","type":"early","time":"20:45"},{"date":"2026-12-25","sym":"GER40","type":"closed","time":""},{"date":"2026-12-25","sym":"XAUUSD","type":"closed","time":""},{"date":"2026-12-28","sym":"GER40","type":"late","time":"02:20"},{"date":"2026-12-31","sym":"GER40","type":"closed","time":""},{"date":"2027-01-01","sym":"GER40","type":"closed","time":""},{"date":"2027-01-01","sym":"XAUUSD","type":"closed","time":""},{"date":"2027-01-04","sym":"GER40","type":"late","time":"02:20"}],"ftmo_notes":[{"date":"2026-12-23","url":"https://ftmo.com/en/blog/trading-updates/trading-update-23-dec-2026/","by":"rules","summary":"24.12: GER40 закрыт весь день, XAUUSD закрывается раньше, в 19:45; 25.12: GER40 закрыт весь день, XAUUSD закрыт весь день; 28.12: GER40 открывается позже, в 01:20; 31.12: GER40 закрыт весь день; 01.01: GER40 закрыт весь день, XAUUSD закрыт весь день; 04.01: GER40 открывается позже, в 01:20 (время по Варшаве).","relevant":true},{"date":"2026-12-17","url":"https://ftmo.com/en/blog/trading-updates/trading-update-17-dec-2026/","by":"rules","summary":"24.12: GER40 закрыт весь день, XAUUSD закрывается раньше, в 19:45; 25.12: GER40 закрыт весь день, XAUUSD закрыт весь день; 28.12: GER40 открывается позже, в 01:20; 31.12: GER40 закрыт весь день; 01.01: GER40 закрыт весь день, XAUUSD закрыт весь день; 04.01: GER40 открывается позже, в 01:20 (время по Варшаве).","relevant":true},{"date":"2026-12-10","url":"https://ftmo.com/en/blog/trading-updates/trading-update-10-dec-2026/","by":"rules","summary":"24.12: GER40 закрыт весь день, XAUUSD закрывается раньше, в 19:45; 25.12: GER40 закрыт весь день, XAUUSD закрыт весь день; 28.12: GER40 открывается позже, в 01:16; 31.12: GER40 закрыт весь день; 01.01: GER40 закрыт весь день, XAUUSD закрыт весь день (время по Варшаве).","relevant":true},{"date":"2026-12-03","url":"https://ftmo.com/en/blog/trading-updates/trading-update-3-dec-2026/","by":"rules","summary":"Изменений по XAUUSD и GER40 нет.","relevant":false},{"date":"2026-11-26","url":"https://ftmo.com/en/blog/trading-updates/trading-update-26-nov-2026/","by":"rules","summary":"26.11: GER40 закрывается раньше, в 22:00, XAUUSD закрывается раньше, в 20:30; 27.11: XAUUSD закрывается раньше, в 20:45 (время по Варшаве).","relevant":true},{"date":"2026-11-23","url":"https://ftmo.com/en/blog/trading-updates/trading-update-23-nov-2026/","by":"rules","summary":"26.11: GER40 закрывается раньше, в 22:00, XAUUSD закрывается раньше, в 20:30; 27.11: XAUUSD закрывается раньше, в 20:45 (время по Варшаве).","relevant":true},{"date":"2026-11-19","url":"https://ftmo.com/en/blog/trading-updates/trading-update-19-nov-2026/","by":"rules","summary":"26.11: GER40 закрывается раньше, в 22:00, XAUUSD закрывается раньше, в 20:30; 27.11: XAUUSD закрывается раньше, в 20:45 (время по Варшаве).","relevant":true}],"reader":"rules","ftmo_error":"","ftmo_ok":"2026-12-25T10:40:43Z","ai_error":""}/*END*/;
 // FTMO closes every symbol on these days every year
 var ALWAYS_CLOSED={"12-25":"Рождество","01-01":"Новый год"};
-function fresh(){return UPDATED&&(Date.now()-new Date(UPDATED).getTime())/36e5<=30}
+function ageH(t){return t?(Date.now()-new Date(t).getTime())/36e5:1e9}
+function fresh(){return !FTMOERR&&ageH(FTMOOK||UPDATED)<=4}
+function warnFor(sym,date){return WARN.filter(function(w){return w.date===date&&(w.text.indexOf(sym)===0||w.text.indexOf("XAUUSD и GER40")===0)})}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function wDate(d){return d.toLocaleDateString("sv-SE",{timeZone:TZ})}
 function wTime(d){return d.toLocaleTimeString("ru-RU",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}
@@ -246,7 +249,12 @@ function render(){
  document.getElementById("clock").textContent=n.txt;
  document.getElementById("date").textContent=new Date(n.date+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
  var b="";
- WARN.forEach(function(w){b+='<div class="banner bad">Новость FTMO упоминает ваш инструмент, но бот не смог прочитать время: '+(w.date?w.date+" ":"")+w.text.replace(/[<>&]/g,"")+'. Проверьте Trading Update вручную.</div>'});
+ // the bot itself: never stay silent when it could not do its job
+ if(FTMOERR)b+='<div class="banner bad">Бот не смог прочитать сайт FTMO: '+esc(FTMOERR)+'. Показаны данные от '+new Date(FTMOOK).toLocaleString("ru-RU",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})+'. Если сегодня праздник, проверьте Trading Update на ftmo.com.</div>';
+ else if(UPDATED&&ageH(UPDATED)>4)b+='<div class="banner bad">Бот не обновлял данные '+Math.floor(ageH(UPDATED))+' ч. Новые новости FTMO могли не попасть на сайт: проверьте Trading Update на ftmo.com.</div>';
+ if(AIERR&&READER==="claude")b+='<div class="banner warn">ИИ не смог прочитать новость FTMO ('+esc(AIERR)+'). Бот прочитал её обычным способом.</div>';
+ WARN.filter(function(w){return !w.date||w.date>=n.date}).forEach(function(w){
+  b+='<div class="banner bad">'+(w.ru?'FTMO'+(w.date?" на "+dShort(w.date):"")+': '+esc(w.text)+' Точного времени в новости нет, часы на этот день не изменены.':'FTMO'+(w.date?" на "+dShort(w.date):"")+' пишет: «'+esc(w.text)+'». Бот не смог перевести это в точное время, часы на этот день не изменены. Откройте новость ниже.')+'</div>'});
  if(NEWS)NEWS.forEach(function(e){if(e.impact!=="High")return;var df=new Date(e.t).getTime()-Date.now();if(df<=600000&&df>=-360000)b+='<div class="banner alert">'+(df>0?"Красная новость "+e.cur+" через "+mmss(df)+": ":"Красная новость "+e.cur+" вышла "+mmss(-df)+" назад: ")+esc(e.title)+'</div>'});
 
  // today: one clear line on what the market does
@@ -272,6 +280,7 @@ function render(){
   var sym=x.sym,o=x.o,nh=normHours(sym,n.wd),open=nh?nh[0]:null,close=nh?nh[1]:null;
   var src=o?(o.src==="auto"?"Источник: Trading Update FTMO"+(LATEST?" от "+LATEST:""):o.src==="rule"?"В этот день FTMO закрывает все инструменты каждый год":"Источник: внесено вручную"):"Источник: обычные часы (из спецификации MT5)";
   var unsure=!o&&hol&&nh&&!fresh();
+  var ww=warnFor(sym,n.date);
   var eopen=o&&o.late!==null?o.late:open,eclose=o&&o.early!==null?o.early:close,short=o&&!o.closed;
   var reason=why?" в связи с праздником «"+why+"»":"";
   var cls=nh?"warn":"bad",label=nh?"Нет данных":"Закрыт",big=nh?"Нет данных":"Выходной: рынок закрыт",sub="",hrs="";
@@ -285,6 +294,7 @@ function render(){
    else if(n.min>=eclose){cls="bad";label="Закрыт";big=(early?"Сегодня закрылся раньше: в ":"Закрылся в ")+fmt(eclose);sub=txt}
    else{var left=eclose-n.min;cls=short||left<=120?"warn":"ok";label=early?"Закрывается раньше":(short?"Изменены часы":"Открыт");big=(early?"Сегодня закрытие раньше: в ":"Закрытие в ")+fmt(eclose)+", через "+dur(left);sub=txt||(left<=120?"Меньше 2 часов до закрытия: подумайте, нужна ли позиция.":"")}
   }else if(eclose!==null){big="Закрытие в "+fmt(eclose);sub=ovText(o);cls="warn";label="По вашей записи"}
+  if(ww.length&&!(o&&o.closed)){cls="warn";label="Внимание";sub="FTMO пишет о сегодняшнем дне, но без точного времени: "+esc(ww[0].text)+" "+sub}
   cards+='<div class="card"><div class="row"><span class="sym">'+sym+'</span><span class="st '+cls+'">'+label+'</span></div><div class="big">'+big+'</div>'+(hrs?'<div class="hrs">'+hrs+'</div>':'')+'<div class="mute">'+sub+'</div><div class="mute">'+src+'</div></div>';
  });
 
@@ -294,6 +304,17 @@ function render(){
  var up=Object.keys(days).sort().map(function(d){
   var hn2=HOL.filter(function(h){return h[0]===d})[0];
   return '<div class="item"><span><b>'+dShort(d)+'</b>'+(hn2?' <span class="mute">· '+hn2[1]+'</span>':'')+'</span><span style="text-align:right">'+SYMS.map(function(sym){var o=dayOv(sym,d);return o?'<div><b>'+sym+'</b>: '+ovText(o)+'</div>':''}).join("")+'</span></div>'}).join("");
+ // what FTMO wrote about XAUUSD and GER40, in plain Russian
+ var fEl=document.getElementById("ftmo");
+ if(fEl){
+  var since=addDays(n.date,-21),rel=NOTES.filter(function(x){return x.relevant&&x.date>=since}).slice(0,1);
+  var last=NOTES[0];
+  var fh='<div class="card"><div class="nh">Что пишет FTMO про XAUUSD и GER40</div>';
+  if(!rel.length&&last)fh+='<div class="item"><span>Последняя новость FTMO ('+dShort(last.date)+'): изменений по XAUUSD и GER40 нет.</span></div>';
+  rel.forEach(function(x){fh+='<div class="item" style="display:block"><div><b>Trading Update '+dShort(x.date)+'</b> · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">открыть</a></div><div style="margin-top:4px">'+esc(x.summary)+'</div></div>'});
+  fh+='<div class="mute" style="margin-top:10px">'+(READER==="claude"?"Каждую новость FTMO целиком читает ИИ (Claude) и сам переносит даты и время в часы торгов выше.":"Новости FTMO читает бот: таблицы и строки с датами. Даты и время сразу переносятся в часы торгов выше.")+'</div></div>';
+  fEl.innerHTML=NOTES.length?fh:"";
+ }
  var upEl=document.getElementById("upcoming");
  if(upEl)upEl.innerHTML=up?'<div class="card"><div class="nh">Ближайшие изменения часов (FTMO)</div>'+up+'<div class="mute" style="margin-top:10px">Время по Варшаве. Инструменты, которых нет в списке на этот день, торгуются по обычным часам.</div></div>':"";
  document.getElementById("banners").innerHTML=b;
@@ -326,7 +347,7 @@ var SRC=["schedule.json","https://mln1998.github.io/ftmo-hours/schedule.json"];
 function apply(d){
  if(!d||!d.updated)return false;
  if(UPDATED&&new Date(d.updated)<new Date(UPDATED))return false;   // never go back to older data
- AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;NEWS=d.news||[];NEWSUP=d.news_updated;NEWSERR=d.news_error||"";UPDATED=d.updated;
+ AUTO=d.overrides||[];WARN=d.warnings||[];LATEST=d.latest_update;NEWS=d.news||[];NEWSUP=d.news_updated;NEWSERR=d.news_error||"";UPDATED=d.updated;NOTES=d.ftmo_notes||[];READER=d.reader||"rules";FTMOERR=d.ftmo_error||"";FTMOOK=d.ftmo_ok||d.updated;AIERR=d.ai_error||"";
  return true;
 }
 function showSync(){

@@ -1,4 +1,4 @@
-import re, json, html, sys, datetime, urllib.request
+import re, json, html, sys, os, hashlib, datetime, urllib.request
 UA = {"User-Agent": "Mozilla/5.0 (compatible; ftmo-hours-bot)"}
 MON = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
 DATE = re.compile(r"(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})")
@@ -149,42 +149,260 @@ def fetch_news():
     out.sort(key=lambda o: (o["t"], o["cur"], o["title"]))
     return out
 
+# ---------- reading the update with Claude (optional: works only when ANTHROPIC_API_KEY is set) ----------
+AI_MODEL = "claude-opus-5-5"
+AI_SYSTEM = """You read FTMO "Trading Update" announcements (CFD prop firm, MetaTrader 5) and extract changes to trading hours for exactly two instruments:
+- XAUUSD (gold). FTMO may call it XAUUSD, XAUUSD.cash, Gold, Metals, "Metals CFD", "precious metals", or cover it with "every symbol", "all symbols", "all instruments", "all CFDs".
+- GER40 (GER40.cash, the DAX, the German index). It may be covered by "every symbol", "all symbols", "all indices", "European indices", "EU indices".
+Read for meaning, not for keywords: the wording can change from update to update, so decide from what the text says will happen to trading in these instruments.
+
+Rules:
+- Report only days whose hours differ from normal: "closed" (no trading the whole day), "early" (closes earlier than usual) or "late" (opens later than usual).
+- "time" is the MetaTrader platform time exactly as written, HH:MM, 24-hour. Leave it "" for "closed". Never convert it.
+- "date" is YYYY-MM-DD. Infer the year from the publication date (a January date in a December update belongs to the next year).
+- Include a group statement only if it clearly covers the instrument (for example "every symbol in the table is closed" when the instrument is in the table). A statement about "selected indices" or "most symbols" does not cover an instrument unless the instrument is named or the table shows it.
+- If a table and the text disagree, the table wins. If a day has both a late open and an early close, return two entries.
+- Ignore past announcements that the update itself says were cancelled or replaced.
+- Also count as "closed" a trading halt or maintenance that stops trading for the whole trading day, and as "early"/"late" one that cuts the start or the end of the session; give the time it stops or starts.
+- "unclear": every statement that may change when XAUUSD or GER40 can be traded but that you cannot turn into an exact date and type and time (for example "may close early", "hours will be announced later", a time without a date, a half-day without a time). One entry per statement: date (YYYY-MM-DD, or "" if none), symbol ("XAUUSD", "GER40" or "both"), and text_ru: one short Russian sentence saying what FTMO wrote. Leave it empty when everything is clear.
+- "relevant" is true if the update says anything that matters for trading XAUUSD or GER40 (hours, closures, maintenance, symbol, margin or leverage changes).
+- "summary_ru": 1-3 short, plain sentences in Russian for a trader, about XAUUSD and GER40 only: which days, what happens, and times in Warsaw time (Warsaw time = platform time minus exactly 1 hour; write "по Варшаве"). Mention other changes for these two instruments if there are any. If the update says nothing about them, write "Изменений по XAUUSD и GER40 нет.\""""
+AI_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "changes": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "date": {"type": "string"},
+                "symbol": {"type": "string", "enum": ["XAUUSD", "GER40"]},
+                "type": {"type": "string", "enum": ["closed", "early", "late"]},
+                "time": {"type": "string"},
+            },
+            "required": ["date", "symbol", "type", "time"],
+            "additionalProperties": False}},
+        "unclear": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "date": {"type": "string"},
+                "symbol": {"type": "string", "enum": ["XAUUSD", "GER40", "both"]},
+                "text_ru": {"type": "string"},
+            },
+            "required": ["date", "symbol", "text_ru"],
+            "additionalProperties": False}},
+        "relevant": {"type": "boolean"},
+        "summary_ru": {"type": "string"},
+    },
+    "required": ["changes", "unclear", "relevant", "summary_ru"],
+    "additionalProperties": False,
+}
+
+def table_lines(h):
+    """Tables as readable lines: 'Metals CFD: Thu 24 Dec - Close early at 20:45; Fri 25 Dec - Closed'."""
+    def one(m):
+        rows = [cells(r) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", m[0], flags=re.S | re.I)]
+        if not rows: return "\n"
+        hdr = rows[0]
+        out = ["\n[TABLE] " + " | ".join(hdr)]
+        for r in rows[1:]:
+            if not r: continue
+            parts = ["%s - %s" % (hdr[i] if i < len(hdr) else "?", c) for i, c in enumerate(r[1:], 1) if c]
+            out.append("%s: %s" % (r[0], "; ".join(parts) if parts else "no changes"))
+        return "\n".join(out) + "\n[END TABLE]\n"
+    return re.sub(r"<table.*?</table>", one, h, flags=re.S | re.I)
+
+def article_text(h):
+    """Only the update itself: from its heading to the end of its own text."""
+    lines = [l.strip() for l in to_text(table_lines(h)).split("\n") if l.strip()]
+    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"Trading Update \| \d{1,2} \w{3} \d{4}", l)), 0)
+    end = len(lines)
+    for i in range(start + 1, len(lines)):
+        if re.match(r"(Overnight rollover swaps are subject|CFD Trading Updates in Your Pocket|Related$|The situation in Ukraine)", lines[i]):
+            end = i; break
+    return "\n".join(lines[start:end])[:20000]
+
+_ai_client = None
+def ai_read(text, pub, url):
+    """Ask Claude to read one update. Returns dict(changes, relevant, summary_ru) or raises."""
+    global _ai_client
+    import anthropic
+    if _ai_client is None: _ai_client = anthropic.Anthropic()
+    msg = [{"role": "user", "content": "Publication date: %s\nURL: %s\n\n<update>\n%s\n</update>" % (pub.isoformat(), url, text)}]
+    cfg = {"effort": "medium", "format": {"type": "json_schema", "schema": AI_SCHEMA}}
+    try:
+        r = _ai_client.beta.messages.create(model=AI_MODEL, max_tokens=16000, system=AI_SYSTEM, messages=msg, output_config=cfg,
+                                            betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+    except anthropic.BadRequestError as e:
+        print("fallbacks not accepted, plain request:", e.message)
+        r = _ai_client.messages.create(model=AI_MODEL, max_tokens=16000, system=AI_SYSTEM, messages=msg, output_config=cfg)
+    if r.stop_reason == "refusal": raise RuntimeError("model declined")
+    if r.stop_reason == "max_tokens": raise RuntimeError("answer cut off")
+    d = json.loads(next(b.text for b in r.content if b.type == "text"))
+    ok = []
+    for c in d.get("changes", []):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", c.get("date", "")): continue
+        if c.get("symbol") not in ("XAUUSD", "GER40") or c.get("type") not in ("closed", "early", "late"): continue
+        t = c.get("time", "")
+        if c["type"] == "closed": t = ""
+        elif not re.fullmatch(r"\d{1,2}:\d{2}", t): continue
+        ok.append(dict(date=c["date"], sym=c["symbol"], type=c["type"], time=t.zfill(5) if t else ""))
+    unclear = [dict(date=u.get("date", "") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", u.get("date", "")) else "",
+                    sym=u.get("symbol", "both"), text=str(u.get("text_ru", ""))[:300])
+               for u in d.get("unclear", []) if u.get("text_ru")]
+    return dict(changes=ok, unclear=unclear, relevant=bool(d.get("relevant")), summary_ru=str(d.get("summary_ru", ""))[:600])
+
+def wtime(t):
+    """platform HH:MM -> Warsaw HH:MM (platform = Warsaw + 1 h)."""
+    h, m = map(int, t.split(":"))
+    return "%02d:%02d" % ((h - 1) % 24, m)
+
+def summary_from(changes):
+    """Russian summary built from the changes, used when Claude is not available."""
+    if not changes: return "Изменений по XAUUSD и GER40 нет."
+    by = {}
+    for o in sorted(changes, key=lambda o: (o["date"], o["sym"])):
+        by.setdefault(o["date"], []).append(o)
+    out = []
+    for d, lst in by.items():
+        dd = datetime.date.fromisoformat(d).strftime("%d.%m")
+        parts = []
+        for o in lst:
+            if o["type"] == "closed": parts.append("%s закрыт весь день" % o["sym"])
+            elif o["type"] == "early": parts.append("%s закрывается раньше, в %s" % (o["sym"], wtime(o["time"])))
+            else: parts.append("%s открывается позже, в %s" % (o["sym"], wtime(o["time"])))
+        out.append("%s: %s" % (dd, ", ".join(parts)))
+    return "; ".join(out) + " (время по Варшаве)."
+
+MENTION = ((re.compile(r"XAU|Gold|Metals", re.I), ("XAUUSD",)), (re.compile(r"GER40|DAX|German index", re.I), ("GER40",)),
+           (re.compile(r"(every|all) (symbols?|instruments|CFDs|markets)", re.I), ("XAUUSD", "GER40")))
+HOURS_WORDS = re.compile(r"clos|open|halt|maint|suspend|break|trading hours|session|holiday|unavailable|disabled|earl|late|finish|\bend|stop|shorten|half|pause|not (be )?(available|tradable|traded)|no trading", re.I)
+LINE_DATE = re.compile(r"(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w* (\d{4})")
+
+def touched(article, pub):
+    """All dates an update talks about (text and table headers)."""
+    out = {"%s-%02d-%02d" % (d[2], MON[d[1]], int(d[0])) for d in LINE_DATE.findall(article)}
+    for l in article.split("\n"):
+        if l.startswith("[TABLE]"):
+            out |= {d for d in (col_date(c, pub) for c in l[7:].split("|")) if d}
+    return out
+
+def mentions(article):
+    """(dates, symbols, line) for every dated line of the update that names our instruments and talks about hours."""
+    out = []
+    for line in article.split("\n"):
+        if line.startswith("[TABLE]") or not HOURS_WORDS.search(line): continue
+        dates = ["%s-%02d-%02d" % (d[2], MON[d[1]], int(d[0])) for d in LINE_DATE.findall(line)]
+        syms = sorted({sy for rx, ss in MENTION if rx.search(line) for sy in ss})
+        if dates and syms: out.append((dates, syms, line))
+    return out
+
+def page_changes(h, url, cache, used, ai_on):
+    """Changes, warnings and a Russian note for one update page."""
+    pub = pub_date(h, url)
+    rules, warns = parse_page(h, url)
+    text = article_text(h)
+    note = dict(date=pub.isoformat(), url=url, by="rules", mentions=mentions(text), touched=sorted(touched(text, pub)))
+    if not text: warns.append(dict(date="", text="Не удалось выделить текст новости FTMO " + url))
+    if ai_on and text:
+        key = hashlib.sha1((AI_MODEL + AI_SYSTEM + text).encode("utf-8")).hexdigest()
+        used.add(key)
+        try:
+            if key not in cache:
+                cache[key] = ai_read(text, pub, url)
+                print("Claude read", url)
+            ai = cache[key]
+            have = {(o["date"], o["sym"]) for o in ai["changes"]}
+            extra = [o for o in rules if (o["date"], o["sym"]) not in have]
+            if extra: print("rules found more than Claude:", extra)
+            note.update(by="claude", summary=ai["summary_ru"], relevant=ai["relevant"] or bool(ai["changes"]) or bool(ai.get("unclear")))
+            unclear = [dict(date=u["date"], text="%s: %s" % (u["sym"] if u["sym"] != "both" else "XAUUSD и GER40", u["text"]), ru=True)
+                       for u in ai.get("unclear", [])]
+            return ai["changes"] + extra, unclear, note
+        except Exception as e:
+            print("Claude failed for", url, "-", e)
+            note["ai_error"] = str(e)[:120]
+    note.update(summary=summary_from(rules), relevant=bool(rules or warns))
+    return rules, warns, note
+
 def main():
     try:
         old = json.load(open("schedule.json", encoding="utf-8"))
     except Exception:
         old = {}
-    now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
         news, news_updated, news_error = fetch_news(), now, ""
     except Exception as e:
         news, news_updated = old.get("news", []), old.get("news_updated")
         news_error = ("Не удалось прочитать Forex Factory: " + str(e))[:120]
         print(news_error)
-    main_html = get("https://ftmo.com/en/trading-updates/")
-    if "Trading Update" not in main_html: sys.exit("unexpected page")
+    def keep_old(why):
+        """FTMO could not be read: keep what we knew, and tell the page."""
+        print(why)
+        o = dict(old)
+        o.update(news=news, news_updated=news_updated, news_error=news_error, ftmo_error=why[:160],
+                 ftmo_ok=old.get("ftmo_ok") or old.get("updated"),
+                 updated=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        json.dump(o, open("schedule.json", "w"), ensure_ascii=False, indent=1)
+        embed()
+        sys.exit(1)                                   # the run shows red in GitHub too
+    try:
+        main_html = get("https://ftmo.com/en/trading-updates/")
+    except Exception as e:
+        keep_old("Не удалось открыть сайт FTMO: %s" % e)
+    if "Trading Update" not in main_html: keep_old("Страница Trading Updates FTMO изменилась: бот не нашёл на ней новостей")
     links = []
     for l in re.findall(r"https://ftmo\.com/en/blog/trading-updates/trading-update-[\w-]+/", main_html):
         if l not in links: links.append(l)
-    items, warns = [], []
-    for l in reversed(links[:6]):
-        try: items += parse_page(get(l), l)[0]
-        except Exception as e: print("skip", l, e)
     main_text = to_text(main_html)
-    it, warns = parse_page(main_html)
-    # a newer update replaces everything an older one said for the same symbol and day
-    for k in {(o["date"], o["sym"]) for o in it}:
-        items = [o for o in items if (o["date"], o["sym"]) != k]
-    items += it
-    m = re.search(r"Trading Update \| (\d{1,2} \w{3} \d{4})", main_text)
-    latest = m[1] if m else None
+    m = re.search(r"Trading Update \| (\d{1,2}) (\w{3}) (\d{4})", main_text)
+    latest = "%s %s %s" % (m[1], m[2], m[3]) if m else None
+    latest_url = ("https://ftmo.com/en/blog/trading-updates/trading-update-%s-%s-%s/" % (m[1], m[2].lower(), m[3])) if m else "https://ftmo.com/en/trading-updates/"
+
+    ai_on = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    print("Claude:", "on" if ai_on else "off (no ANTHROPIC_API_KEY)")
+    cache, used = old.get("ai_cache", {}), set()
+    pages = [(l, None) for l in reversed(links[:6]) if l != latest_url] + [(latest_url, main_html)]   # oldest first, latest last
+    state, warns, notes = {}, [], []
+    for url, h in pages:
+        try:
+            h = h or get(url)
+            ch, w, note = page_changes(h, url, cache, used, ai_on)
+        except Exception as e:
+            print("skip", url, e)
+            if url == latest_url:
+                keep_old("Не удалось прочитать последнюю новость FTMO (%s): %s" % (latest or "?", e))   # never wipe known changes
+            continue
+        # a newer update replaces everything an older one said for the same symbol and day
+        for k in {(o["date"], o["sym"]) for o in ch}: state[k] = []
+        for o in ch: state[(o["date"], o["sym"])].append(o)
+        warns += w; notes.append(note)
     if not latest: warns.append(dict(date="", text="Не удалось определить последнюю новость FTMO"))
-    merged = {(o["date"], o["sym"], o["type"]): o for o in items}
-    keep = datetime.date.today() - datetime.timedelta(days=2)
-    res = [o for o in merged.values() if o["date"] >= keep.isoformat()]
-    res.sort(key=lambda o: (o["date"], o["sym"]))
-    warns = [w for w in warns if not w["date"] or w["date"] >= keep.isoformat()]
-    json.dump({"news": news, "news_updated": news_updated, "news_error": news_error, "latest_update": latest, "warnings": warns, "updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "overrides": res},
+    keep = (datetime.date.today() - datetime.timedelta(days=2)).isoformat()
+    res = sorted({(o["date"], o["sym"], o["type"]): o for lst in state.values() for o in lst if o["date"] >= keep}.values(),
+                 key=lambda o: (o["date"], o["sym"], o["type"]))
+    # safety net: FTMO names our instrument for a day, but nothing was set for that day
+    have = {(o["date"], o["sym"]) for o in res}
+    seen = set()
+    newest = {}                                       # date -> newest update that talks about it
+    for n in notes:
+        for d in n.get("touched", []): newest[d] = max(newest.get(d, ""), n["date"])
+    for n in notes:
+        for dates, syms, line in n.pop("mentions", []):
+            for d in dates:
+                if n["date"] < newest.get(d, ""): continue   # a newer update already spoke about that day
+                for sy in syms:
+                    if d >= keep and (d, sy) not in have and (d, sy, line) not in seen and not (d.endswith(("-12-25", "-01-01"))):
+                        seen.add((d, sy, line))
+                        warns.append(dict(date=d, text="%s: %s" % (sy, line[:220])))
+    warns = [w for w in warns if not w["date"] or w["date"] >= keep]
+    for n in notes: n.pop("touched", None)
+    notes.sort(key=lambda n: n["date"], reverse=True)
+    json.dump({"news": news, "news_updated": news_updated, "news_error": news_error, "latest_update": latest, "warnings": warns,
+               "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "overrides": res,
+               "ftmo_notes": notes, "reader": "claude" if ai_on else "rules", "ftmo_error": "",
+               "ftmo_ok": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "ai_error": next((n["ai_error"] for n in notes if n.get("ai_error")), ""),
+               "ai_cache": {k: v for k, v in cache.items() if k in used}},
               open("schedule.json", "w"), ensure_ascii=False, indent=1)
     embed()
     print(len(res), "changes")
@@ -192,7 +410,9 @@ def main():
 def embed():
     """Put a copy of schedule.json inside index.html, so the page shows correct hours even without loading files."""
     page = open("index.html", encoding="utf-8").read()
-    data = json.dumps(json.load(open("schedule.json", encoding="utf-8")), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    d = json.load(open("schedule.json", encoding="utf-8"))
+    d.pop("ai_cache", None)
+    data = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     new = re.sub(r"/\*DATA\*/.*?/\*END\*/", lambda m: "/*DATA*/" + data + "/*END*/", page, count=1, flags=re.S)
     if new != page: open("index.html", "w", encoding="utf-8").write(new)
 
