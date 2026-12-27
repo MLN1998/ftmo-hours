@@ -57,11 +57,11 @@
    "previous": ""
   }
  ],
- "news_updated": "2026-12-27T04:43:38Z",
+ "news_updated": "2026-12-27T05:38:28Z",
  "news_error": "",
  "latest_update": "25 Dec 2026",
  "warnings": [],
- "updated": "2026-12-27T04:43:40Z",
+ "updated": "2026-12-27T05:38:30Z",
  "overrides": [
   {
    "date": "2026-12-25",
@@ -159,7 +159,7 @@
  ],
  "reader": "rules",
  "ftmo_error": "",
- "ftmo_ok": "2026-12-27T04:43:40Z",
+ "ftmo_ok": "2026-12-27T05:38:30Z",
  "ai_error": "",
  "ai_cache": {}
 }
