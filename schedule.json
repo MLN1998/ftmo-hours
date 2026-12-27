@@ -57,24 +57,12 @@
    "previous": ""
   }
  ],
- "news_updated": "2026-12-26T23:57:45Z",
+ "news_updated": "2026-12-27T00:53:43Z",
  "news_error": "",
  "latest_update": "25 Dec 2026",
  "warnings": [],
- "updated": "2026-12-26T23:57:46Z",
+ "updated": "2026-12-27T00:53:44Z",
  "overrides": [
-  {
-   "date": "2026-12-24",
-   "sym": "GER40",
-   "type": "closed",
-   "time": ""
-  },
-  {
-   "date": "2026-12-24",
-   "sym": "XAUUSD",
-   "type": "early",
-   "time": "20:45"
-  },
   {
    "date": "2026-12-25",
    "sym": "GER40",
@@ -171,7 +159,7 @@
  ],
  "reader": "rules",
  "ftmo_error": "",
- "ftmo_ok": "2026-12-26T23:57:46Z",
+ "ftmo_ok": "2026-12-27T00:53:44Z",
  "ai_error": "",
  "ai_cache": {}
 }
